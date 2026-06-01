@@ -824,6 +824,47 @@ describe('HTTP Client: Static Map Pin Encoding', () => {
     expect(rawPath).not.toContain('+');
   });
 
+  it('should normalize pipe and single-quote characters in labels and signal metadata', async () => {
+    const mockResponse = {
+      ok: true,
+      headers: new Headers({ 'content-length': '8' }),
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(mockResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    const result = await client.renderStaticMap({
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      pins: [
+        {
+          latitude: 47.6062,
+          longitude: -122.3321,
+          label: " O'Brien | Gate A ",
+        },
+      ],
+    });
+
+    const requestUrl = String((global.fetch as any).mock.calls[0][0]);
+    const rawPins = requestUrl.match(/[?&]pins=([^&]+)/)?.[1];
+
+    expect(rawPins).toBeDefined();
+    expect(rawPins).toContain("default%7C%7C'O%22Brien%20%2F%20Gate%20A'-122.3321%2047.6062");
+    expect(result.data.metadata?.labelNormalizationApplied).toBe(true);
+    expect(result.data.metadata?.labelNormalizationCount).toBe(1);
+    expect(result.data.metadata?.labelNormalizationRules).toEqual([
+      'trim-whitespace',
+      'collapse-internal-whitespace',
+      'replace-pipe-with-slash',
+      'replace-single-quote-with-double-quote',
+    ]);
+    expect(result.data.metadata?.warnings?.some((w) => w.includes('normalized'))).toBe(true);
+  });
+
   it('should apply deterministic highContrast fallback and emit metadata warning', async () => {
     const mockResponse = {
       ok: true,

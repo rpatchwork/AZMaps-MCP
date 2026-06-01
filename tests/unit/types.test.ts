@@ -8,6 +8,8 @@ import {
   RouteParamsSchema,
   TimezoneParamsSchema,
   StaticMapParamsSchema,
+  StaticMapResultSchema,
+  ServiceResponseMetadataSchema,
   ErrorResponseSchema,
   OutputLevelSchema,
 } from '../../src/lib/types.js';
@@ -509,5 +511,62 @@ describe('Type Validation: ErrorResponseSchema', () => {
       },
     };
     expect(() => ErrorResponseSchema.parse(invalid)).toThrow();
+  });
+});
+
+describe('Type Validation: StaticMapResultSchema Metadata Extensions', () => {
+  it('should accept label normalization metadata fields', () => {
+    const valid = {
+      success: true,
+      data: {
+        imageBase64: 'iVBORw0KGgoAAAANSUhEUgAA',
+        contentType: 'image/png',
+        sizeBytes: 1234,
+        metadata: {
+          requestedPinLabelPreset: 'default',
+          effectivePinLabelPreset: 'default',
+          labelNormalizationApplied: true,
+          labelNormalizationCount: 2,
+          labelNormalizationRules: [
+            'trim-whitespace',
+            'collapse-internal-whitespace',
+          ],
+        },
+      },
+    };
+
+    expect(() => StaticMapResultSchema.parse(valid)).not.toThrow();
+  });
+});
+
+describe('Type Validation: ServiceResponseMetadataSchema', () => {
+  it('should accept commit-based metadata', () => {
+    const valid = {
+      version: '1.0.0',
+      build: {
+        identifier: '3732b6a51dbb22a7d9b6417c80cfc45fbcbdad3b',
+        identifierSource: 'commit',
+        commit: '3732b6a51dbb22a7d9b6417c80cfc45fbcbdad3b',
+      },
+      source: 'jsonrpc-result',
+    };
+
+    expect(() => ServiceResponseMetadataSchema.parse(valid)).not.toThrow();
+  });
+
+  it('should accept image-digest metadata', () => {
+    const valid = {
+      version: '1.0.0',
+      build: {
+        identifier:
+          'sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08',
+        identifierSource: 'imageDigest',
+        imageDigest:
+          'sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08',
+      },
+      source: 'jsonrpc-result',
+    };
+
+    expect(() => ServiceResponseMetadataSchema.parse(valid)).not.toThrow();
   });
 });

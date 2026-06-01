@@ -11,7 +11,9 @@ import {
   formatToolResultText,
   isZodValidationError,
   validateToolCallParams,
+  withResponseMetadata,
 } from './lib/mcp-http.js';
+import type { ServiceResponseMetadata } from './lib/types.js';
 import {
   geocodeAddressTool,
   batchGeocodeTool,
@@ -44,6 +46,33 @@ const AZURE_MAPS_ENDPOINT =
   process.env.AZURE_MAPS_ENDPOINT || 'https://atlas.microsoft.com/';
 const AZURE_MAPS_API_KEY = process.env.AZURE_MAPS_API_KEY;
 const LOG_LEVEL = process.env.LOG_LEVEL || 'info';
+const SERVICE_VERSION = process.env.SERVICE_VERSION || '1.0.0';
+const BUILD_COMMIT =
+  process.env.BUILD_COMMIT ||
+  process.env.GIT_COMMIT ||
+  process.env.COMMIT_SHA ||
+  'unknown';
+const BUILD_IMAGE_DIGEST = process.env.IMAGE_DIGEST || process.env.BUILD_DIGEST;
+
+function createServiceResponseMetadata(): ServiceResponseMetadata {
+  const identifier = BUILD_IMAGE_DIGEST || BUILD_COMMIT || 'unknown';
+  const identifierSource = BUILD_IMAGE_DIGEST
+    ? 'imageDigest'
+    : BUILD_COMMIT !== 'unknown'
+      ? 'commit'
+      : 'unknown';
+
+  return {
+    version: SERVICE_VERSION,
+    build: {
+      identifier,
+      identifierSource,
+      commit: BUILD_COMMIT !== 'unknown' ? BUILD_COMMIT : undefined,
+      imageDigest: BUILD_IMAGE_DIGEST,
+    },
+    source: 'jsonrpc-result',
+  };
+}
 
 // Validation
 if (!AZURE_MAPS_API_KEY) {
@@ -74,7 +103,7 @@ console.log(`[SERVER] Endpoint: ${AZURE_MAPS_ENDPOINT}`);
 const server = new Server(
   {
     name: 'azmaps-mcp-server',
-    version: '1.0.0',
+    version: SERVICE_VERSION,
   },
   {
     capabilities: {
@@ -259,11 +288,13 @@ app.use(express.json());
 
 // Health check endpoint for Container Apps probes
 app.get('/healthz', (_req, res) => {
+  const metadata = createServiceResponseMetadata();
   res.status(200).json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
     service: 'azmaps-mcp-server',
-    version: '1.0.0',
+    version: SERVICE_VERSION,
+    build: metadata.build,
   });
 });
 
@@ -291,19 +322,20 @@ app.post('/message', async (req, res) => {
     // Handle MCP initialize handshake
     if (method === 'initialize') {
       console.log('[SERVER] initialize -> sending server capabilities');
+      const serviceMetadata = createServiceResponseMetadata();
       const response = {
         jsonrpc: '2.0',
         id,
-        result: {
+        result: withResponseMetadata({
           protocolVersion: '2024-11-05',
           capabilities: {
             tools: {}
           },
           serverInfo: {
             name: 'azmaps-mcp-server',
-            version: '1.0.0'
+            version: SERVICE_VERSION
           }
-        }
+        }, serviceMetadata)
       };
       return res.json(response);
     }
@@ -316,13 +348,14 @@ app.post('/message', async (req, res) => {
     }
     
     if (method === 'tools/list') {
+      const serviceMetadata = createServiceResponseMetadata();
       // Return list of available tools
       const response = {
         jsonrpc: '2.0',
         id,
-        result: {
+        result: withResponseMetadata({
           tools: TOOLS
-        }
+        }, serviceMetadata)
       };
       console.log(`[SERVER] tools/list -> ${TOOLS.length} tools`);
       return res.json(response);
@@ -346,6 +379,7 @@ app.post('/message', async (req, res) => {
       console.log(`[SERVER] tools/call -> ${name}`);
       
       try {
+        const serviceMetadata = createServiceResponseMetadata();
         let toolResult;
         
         switch (name) {
@@ -396,14 +430,14 @@ app.post('/message', async (req, res) => {
         const response = {
           jsonrpc: '2.0',
           id,
-          result: {
+          result: withResponseMetadata({
             content: [
               {
                 type: 'text',
                 text: formatToolResultText(name, toolResult)
               }
             ]
-          }
+          }, serviceMetadata)
         };
         
         return res.json(response);

@@ -273,6 +273,41 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Static Map', () => {
       expect(result.data.imageBase64).toBeTruthy();
       expect(result.data.sizeBytes).toBeGreaterThan(0);
     });
+
+    it('should return fallback metadata for highContrast with routeGeometry and mixed pins', async () => {
+      const routeGeometry = JSON.stringify({
+        type: 'LineString',
+        coordinates: [
+          [-103.70781, 41.82859],
+          [-104.55762, 42.20348],
+          [-106.32521, 42.85724],
+          [-108.21079, 43.6506],
+        ],
+      });
+
+      const result = await client.renderStaticMap({
+        center: { latitude: 42.739355, longitude: -105.965204 },
+        zoom: 7,
+        width: 640,
+        height: 400,
+        routeGeometry,
+        pinLabelPreset: 'highContrast',
+        pins: [
+          { latitude: 41.8285904, longitude: -103.707807, label: 'Start Point' },
+          { latitude: 42.20348, longitude: -104.55762 },
+          { latitude: 43.6505995, longitude: -108.210787, label: 'Hotel & Spa #2' },
+        ],
+        format: 'png',
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data.imageBase64).toBeTruthy();
+      expect(result.data.sizeBytes).toBeGreaterThan(0);
+      expect(result.data.metadata?.requestedPinLabelPreset).toBe('highContrast');
+      expect(result.data.metadata?.effectivePinLabelPreset).toBe('highContrast');
+      expect(result.data.metadata?.fallbackApplied).toBe(true);
+      expect(result.data.metadata?.warnings?.length ?? 0).toBeGreaterThan(0);
+    });
   });
 
   describe('Edge Cases: Large Route (Cross-Country)', () => {

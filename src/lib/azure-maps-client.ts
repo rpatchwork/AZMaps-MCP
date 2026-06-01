@@ -492,15 +492,32 @@ export class AzureMapsClient {
     
     const requestedPinLabelPreset = params.pinLabelPreset ?? 'default';
     const pinLabelWarnings: string[] = [];
+    let normalizedLabelCount = 0;
+    const labelNormalizationRules = [
+      'trim-whitespace',
+      'collapse-internal-whitespace',
+      'replace-pipe-with-slash',
+      'replace-single-quote-with-double-quote',
+    ];
 
     // Azure Maps static map currently does not expose a reliable pin-label contrast
     // styling primitive. For highContrast, apply a deterministic text fallback.
     const formatLabelForPreset = (label: string): string => {
-      if (requestedPinLabelPreset !== 'highContrast') {
-        return label;
+      const normalizedLabel = label
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/\|/g, '/')
+        .replace(/'/g, '"');
+
+      if (normalizedLabel !== label) {
+        normalizedLabelCount += 1;
       }
 
-      return label.trim().replace(/\s+/g, ' ').toUpperCase();
+      if (requestedPinLabelPreset !== 'highContrast') {
+        return normalizedLabel;
+      }
+
+      return normalizedLabel.toUpperCase();
     };
 
     if (requestedPinLabelPreset === 'highContrast') {
@@ -529,6 +546,12 @@ export class AzureMapsClient {
         return `'${adjustedLabel}'${coordinates}`;
       });
       pinsParam = `${style}||${pinLocations.join('|')}`;
+    }
+
+    if (normalizedLabelCount > 0) {
+      pinLabelWarnings.push(
+        'One or more pin labels were normalized before URL encoding (trimmed, internal whitespace collapsed, pipes replaced with slashes, and single quotes replaced with double quotes) to keep Azure Maps pin token formatting deterministic.'
+      );
     }
 
     // Build URL with all parameters EXCEPT pins and path (URLSearchParams can't handle space encoding correctly)
@@ -618,6 +641,11 @@ export class AzureMapsClient {
             requestedPinLabelPreset === 'highContrast'
               ? 'normalize-whitespace-and-uppercase-label-text'
               : undefined,
+          labelNormalizationApplied: normalizedLabelCount > 0,
+          labelNormalizationCount:
+            normalizedLabelCount > 0 ? normalizedLabelCount : undefined,
+          labelNormalizationRules:
+            normalizedLabelCount > 0 ? labelNormalizationRules : undefined,
           warnings: pinLabelWarnings.length > 0 ? pinLabelWarnings : undefined,
         },
       },

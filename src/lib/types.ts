@@ -258,6 +258,9 @@ export const StaticMapResultSchema = z.object({
         effectivePinLabelPreset: z.enum(['default', 'highContrast']),
         fallbackApplied: z.boolean().optional(),
         fallbackStrategy: z.string().optional(),
+        labelNormalizationApplied: z.boolean().optional(),
+        labelNormalizationCount: z.number().optional(),
+        labelNormalizationRules: z.array(z.string()).optional(),
         warnings: z.array(z.string()).optional(),
       })
       .optional(),
@@ -265,6 +268,23 @@ export const StaticMapResultSchema = z.object({
 });
 
 export type StaticMapResult = z.infer<typeof StaticMapResultSchema>;
+
+// ============================================================================
+// JSON-RPC RESULT METADATA (Client-facing MCP envelope metadata)
+// ============================================================================
+
+export const ServiceResponseMetadataSchema = z.object({
+  version: z.string(),
+  build: z.object({
+    identifier: z.string(),
+    identifierSource: z.enum(['imageDigest', 'commit', 'unknown']),
+    commit: z.string().optional(),
+    imageDigest: z.string().optional(),
+  }),
+  source: z.literal('jsonrpc-result'),
+});
+
+export type ServiceResponseMetadata = z.infer<typeof ServiceResponseMetadataSchema>;
 
 // ============================================================================
 // AZURE MAPS API RAW RESPONSE TYPES (Internal use only)

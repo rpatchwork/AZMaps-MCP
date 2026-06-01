@@ -9,13 +9,14 @@ This document describes known limitations, deferred features, and documented edg
 
 ## V1.0 Scope
 
-AZMaps-MCP V1.0 provides **7 basic primitive operations** for geospatial workflows:
+AZMaps-MCP V1.0 provides **8 basic primitive operations** for geospatial workflows:
 - ✅ Geocoding (single and batch)
 - ✅ Reverse geocoding
 - ✅ POI search
 - ✅ Route calculation
 - ✅ Timezone lookup
 - ✅ Static map rendering
+- ✅ Locked HTML map generation for large overlays
 
 **V1.0 does NOT include:**
 - Advanced routing features (traffic, tolls, alternative routes)
@@ -116,6 +117,8 @@ az containerapp revision restart \
 - `maps_render_static_map` supports `pinLabelPreset` with `default | highContrast`
 - `default` preserves existing behavior
 - `highContrast` uses deterministic fallback: normalize whitespace and uppercase label text
+- Labels are normalized before URL encoding for deterministic token formatting (trim whitespace, collapse internal whitespace, replace `|` with `/`, replace `'` with `"`)
+- Normalization/fallback signals are returned in `data.metadata` (`fallbackApplied`, `warnings`, `labelNormalizationApplied`, `labelNormalizationCount`)
 
 **Impact:** Label readability improves in many scenarios, but this is not equivalent to true visual contrast styling (for example, background halo or text stroke).
 
@@ -126,6 +129,25 @@ az containerapp revision restart \
 **Status:** Documented; full native styling remains dependent on Azure Maps static rendering capabilities
 
 **Why:** This preserves backward compatibility while providing a safe and explicit MVP control for readability.
+
+---
+
+### 7. Version Metadata Source Can Be Environment-Dependent
+
+**Issue:** Client-visible build metadata in JSON-RPC `result._meta` depends on deployment environment variables.
+
+**Current Behavior:**
+- `result._meta.version` is always provided.
+- `result._meta.build.identifier` prefers image digest and falls back to commit when digest is unavailable.
+- `result._meta.build.identifierSource` is `imageDigest`, `commit`, or `unknown`.
+
+**Impact:** In local/dev runs without build metadata env vars, identifier source may be `unknown`.
+
+**Workaround:** Set one of the following in runtime environment:
+- `IMAGE_DIGEST` or `BUILD_DIGEST` (preferred)
+- `BUILD_COMMIT`, `GIT_COMMIT`, or `COMMIT_SHA`
+
+**Status:** Documented behavior; production deployments should always set at least commit metadata.
 
 ---
 

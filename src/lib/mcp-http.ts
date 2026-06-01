@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ServiceResponseMetadata } from './types.js';
 
 type ToolCallParams = {
   name: string;
@@ -57,6 +58,16 @@ export function formatToolResultText(name: string, toolResult: unknown): string 
   }
 
   return JSON.stringify(toolResult, null, 2);
+}
+
+export function withResponseMetadata<T extends Record<string, unknown>>(
+  result: T,
+  metadata: ServiceResponseMetadata
+): T & { _meta: ServiceResponseMetadata } {
+  return {
+    ...result,
+    _meta: metadata,
+  };
 }
 
 export function isZodValidationError(error: unknown): error is z.ZodError {

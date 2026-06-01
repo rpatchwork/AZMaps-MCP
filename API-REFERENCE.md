@@ -3,7 +3,7 @@
 **Version:** 1.0.0  
 **Protocol:** JSON-RPC 2.0 over HTTP  
 **Base URL:** `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`  
-**Last Updated:** 2026-05-24
+**Last Updated:** 2026-06-01
 
 ---
 
@@ -39,10 +39,29 @@ To discover all available tools, send a `tools/list` request:
       {"name": "maps_get_timezone", "description": "...", "inputSchema": {...}},
       {"name": "maps_render_static_map", "description": "...", "inputSchema": {...}},
       {"name": "maps_generate_locked_html", "description": "...", "inputSchema": {...}}
-    ]
+    ],
+    "_meta": {
+      "version": "1.0.0",
+      "build": {
+        "identifier": "sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08",
+        "identifierSource": "imageDigest",
+        "imageDigest": "sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08"
+      },
+      "source": "jsonrpc-result"
+    }
   }
 }
 ```
+
+### Client Build Metadata (All Successful JSON-RPC Results)
+
+All successful `result` objects include additive metadata at `result._meta`:
+
+- `result._meta.version`: semantic service version
+- `result._meta.build.identifier`: immutable build identifier (image digest preferred, commit fallback)
+- `result._meta.build.identifierSource`: `imageDigest`, `commit`, or `unknown`
+
+This metadata is included on `initialize`, `tools/list`, and `tools/call` without changing existing `result.content` payload format.
 
 ---
 
@@ -110,7 +129,16 @@ To discover all available tools, send a `tools/list` request:
         "type": "text",
         "text": "{\n  \"success\": true,\n  \"data\": {\n    \"coordinates\": {\n      \"latitude\": 47.641879,\n      \"longitude\": -122.1264715\n    },\n    \"formattedAddress\": \"1 Microsoft Way, Redmond, WA 98052, United States\",\n    \"confidence\": \"High\"\n  }\n}"
       }
-    ]
+    ],
+    "_meta": {
+      "version": "1.0.0",
+      "build": {
+        "identifier": "3732b6a51dbb22a7d9b6417c80cfc45fbcbdad3b",
+        "identifierSource": "commit",
+        "commit": "3732b6a51dbb22a7d9b6417c80cfc45fbcbdad3b"
+      },
+      "source": "jsonrpc-result"
+    }
   }
 }
 ```
@@ -871,9 +899,18 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"success\": true,\n  \"data\": {\n    \"imageBase64\": \"iVBORw0KGgoAAAANSUhEUgAA...(truncated)\",\n    \"contentType\": \"image/png\",\n    \"sizeBytes\": 245678,\n    \"metadata\": {\n      \"requestedPinLabelPreset\": \"highContrast\",\n      \"effectivePinLabelPreset\": \"highContrast\",\n      \"fallbackApplied\": true,\n      \"fallbackStrategy\": \"normalize-whitespace-and-uppercase-label-text\",\n      \"warnings\": [\n        \"pinLabelPreset=\\\"highContrast\\\" uses deterministic fallback: label text is normalized and uppercased because Azure Maps static pins do not provide full label contrast styling controls.\"\n      ]\n    }\n  }\n}"
+        "text": "{\n  \"success\": true,\n  \"data\": {\n    \"imageBase64\": \"iVBORw0KGgoAAAANSUhEUgAA...(truncated)\",\n    \"contentType\": \"image/png\",\n    \"sizeBytes\": 245678,\n    \"metadata\": {\n      \"requestedPinLabelPreset\": \"highContrast\",\n      \"effectivePinLabelPreset\": \"highContrast\",\n      \"fallbackApplied\": true,\n      \"fallbackStrategy\": \"normalize-whitespace-and-uppercase-label-text\",\n      \"labelNormalizationApplied\": true,\n      \"labelNormalizationCount\": 1,\n      \"labelNormalizationRules\": [\n        \"trim-whitespace\",\n        \"collapse-internal-whitespace\",\n        \"replace-pipe-with-slash\",\n        \"replace-single-quote-with-double-quote\"\n      ],\n      \"warnings\": [\n        \"pinLabelPreset=\\\"highContrast\\\" uses deterministic fallback: label text is normalized and uppercased because Azure Maps static pins do not provide full label contrast styling controls.\",\n        \"One or more pin labels were normalized before URL encoding (trimmed, internal whitespace collapsed, pipes replaced with slashes, and single quotes replaced with double quotes) to keep Azure Maps pin token formatting deterministic.\"\n      ]\n    }\n  }\n}"
       }
-    ]
+    ],
+    "_meta": {
+      "version": "1.0.0",
+      "build": {
+        "identifier": "sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08",
+        "identifierSource": "imageDigest",
+        "imageDigest": "sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08"
+      },
+      "source": "jsonrpc-result"
+    }
   }
 }
 ```
@@ -912,6 +949,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
   - `default`: preserves existing pin label behavior
   - `highContrast`: deterministic fallback for readability (label text normalized and uppercased)
   - Full label contrast styling for static pin labels is not currently exposed by Azure Maps static rendering API
+- **Pin Label Normalization:** labels are normalized before URL encoding to maintain deterministic pin token parsing. Use `data.metadata.labelNormalizationApplied` and related fields for explicit transparency.
 - **Fallback Transparency:** Check `data.metadata.warnings` and `data.metadata.fallbackApplied` for explicit fallback signaling.
 - **Token Consumption:** Response size varies (typically 200-500KB base64-encoded, ~1500-4000 tokens)
 

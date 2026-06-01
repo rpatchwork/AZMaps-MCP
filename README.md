@@ -4,13 +4,13 @@
 [![Tools](https://img.shields.io/badge/tools-7%20primitives-blue)](#features)
 [![Deployment](https://img.shields.io/badge/deployment-Azure%20Container%20Apps-0078D4)](#deployment)
 
-Model Context Protocol (MCP) server exposing Azure Maps geospatial APIs to AI agents. Provides 7 production-ready primitives for geocoding, routing, POI search, timezone lookup, and map visualization.
+Model Context Protocol (MCP) server exposing Azure Maps geospatial APIs to AI agents. Provides 8 production-ready primitives for geocoding, routing, POI search, timezone lookup, and map visualization.
 
 **Production Endpoint:** `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`
 
 ## Features
 
-AZMaps-MCP exposes 7 geospatial tools via JSON-RPC 2.0:
+AZMaps-MCP exposes 8 geospatial tools via JSON-RPC 2.0:
 
 1. **`maps_search_address`** — Convert address strings to geographic coordinates
 2. **`maps_batch_geocode`** — Batch geocoding for multi-stop itineraries
@@ -19,6 +19,7 @@ AZMaps-MCP exposes 7 geospatial tools via JSON-RPC 2.0:
 5. **`maps_calculate_route`** — Calculate driving routes with waypoints
 6. **`maps_get_timezone`** — Get timezone information for coordinates
 7. **`maps_render_static_map`** — Generate static map images with overlays
+8. **`maps_generate_locked_html`** — Generate locked HTML maps for large route overlays
 
 All tools return structured JSON responses with standardized error handling.
 
@@ -59,7 +60,17 @@ curl -X POST https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerap
 - **Health Check:** `GET /healthz` — Container health probe
 - **Port:** 3000 (configurable via `PORT` environment variable)
 
-**Why HTTP-only?** SSE streaming transport is deferred to v1.1. All 7 V1 tools are synchronous operations with manageable response sizes (<200KB), making HTTP request-response sufficient for production use.
+**Why HTTP-only?** SSE streaming transport is deferred to v1.1. All 8 V1 tools are synchronous operations with manageable response sizes (<200KB), making HTTP request-response sufficient for production use.
+
+## Client Version Metadata
+
+Every successful JSON-RPC `result` now includes additive metadata at `result._meta` so clients can identify the exact production build during normal tool usage.
+
+- `result._meta.version`: semantic service version (example: `1.0.0`)
+- `result._meta.build.identifier`: immutable build identifier (preferred image digest, otherwise commit)
+- `result._meta.build.identifierSource`: `imageDigest`, `commit`, or `unknown`
+
+This metadata is included on `initialize`, `tools/list`, and `tools/call` responses without changing existing `content` payload contracts.
 
 ## Deployment
 
