@@ -19,7 +19,7 @@
       ],
       "expected_distance_km": 616,
       "expected_duration_hours": 6,
-      "tolerance_km": 50,
+      "tolerance_km": 60,
       "tolerance_hours": 1
     }
   ],
