@@ -221,3 +221,65 @@ Command intents captured from run output:
 
 - Overall status: **GO**
 - Reason: All required live endpoint checks passed, including labeled-pin static-map variants (numeric, text, routeGeometry, mixed) and additional maps tool validation.
+
+## 6) RS-003 Deployment Parity Recheck (2026-06-01)
+
+- Requested by: `rpatchwork`
+- Owner: Neo (Cloud Engineer)
+- Verification date: `2026-06-01`
+- Endpoint under test:
+  - `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`
+
+### Scope Executed
+
+1. `GET /healthz` parity check on active endpoint.
+2. `POST /message` MCP parity checks:
+   - `tools/list`
+   - `tools/call maps_render_static_map` with labeled pins + `routeGeometry`
+   - `tools/call maps_get_timezone`
+3. Azure control-plane supplemental evidence attempt for active revision/image.
+
+### Data-Plane Evidence (Authoritative)
+
+- Health check:
+  - `HEALTH_STATUS=200`
+  - `HEALTH_SERVICE=azmaps-mcp-server`
+  - `HEALTH_VERSION=1.0.0`
+  - Health payload timestamp: `2026-06-01T16:38:05.043Z`
+
+- MCP `tools/list`:
+  - `TOOLS_LIST_OK=True`
+  - `TOOLS_COUNT=8`
+
+- MCP `maps_render_static_map` (labeled pins + `routeGeometry`):
+  - `STATIC_SUCCESS=True`
+  - `STATIC_SIZEBYTES=44725`
+  - `STATIC_CONTENTTYPE=image/png`
+  - Labels included in request: `1`, `ScottsBluff`, `Hotel & Spa #2`
+
+- MCP `maps_get_timezone` (Seattle coordinates):
+  - `TZ_SUCCESS=True`
+  - `TZ_ID=America/Los_Angeles`
+  - `TZ_UTC_OFFSET=-08:00`
+
+### Control-Plane Supplemental Evidence Attempt
+
+Result: **LIMITED (not available in current Azure CLI context)**
+
+Observed constraints during command run:
+
+1. Expected prior subscription not present in current authenticated tenant context:
+   - Attempted: `az account set --subscription a235bb1a-6ca9-4949-91f0-c82ac40a4576`
+   - Result: `The subscription ... doesn't exist in cloud 'AzureCloud'.`
+2. Default current subscription (`68f38c96-cab3-4da0-bae6-2f20dac91888`) lacks required Container Apps provider registration for revision queries:
+   - Result: `Subscription ... is not registered for the Microsoft.App resource provider.`
+3. Resource-group lookup from current context failed:
+   - `ResourceGroupNotFound: rg-azmaps-mcp-dev`
+
+Given these control-plane constraints, active revision/image were not reliably queryable from this execution context.
+
+### RS-003 Parity Verdict (2026-06-01)
+
+- Data-plane parity (`/healthz`, `tools/list`, labeled-pin + `routeGeometry`, timezone): **PASS**
+- Control-plane supplemental parity (active revision/image capture): **LIMITED BY AUTH/SUBSCRIPTION CONTEXT**
+- Overall RS-003 mission outcome for this run: **PASS WITH DOCUMENTED CONTROL-PLANE LIMITATION**

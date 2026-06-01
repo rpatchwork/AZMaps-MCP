@@ -1,0 +1,84 @@
+
+ RUN  v4.1.7 C:/temp/AZMaps-MCP
+
+stdout | tests/unit/azure-maps-client.test.ts
+Γ£à Azure Maps API key detected
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode a numeric pin label without breaking lon/lat parsing
+[Azure Maps] Response content-length: 8
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode a numeric pin label without breaking lon/lat parsing
+[Azure Maps] Actual buffer size: [33m4[39m
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode multi-word and multiple labeled pins
+[Azure Maps] Response content-length: 8
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode multi-word and multiple labeled pins
+[Azure Maps] Actual buffer size: [33m4[39m
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode mixed labeled and unlabeled pins
+[Azure Maps] Response content-length: 8
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode mixed labeled and unlabeled pins
+[Azure Maps] Actual buffer size: [33m4[39m
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should preserve path overlay encoding with labeled pins
+[Azure Maps] Response content-length: 8
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should preserve path overlay encoding with labeled pins
+[Azure Maps] Actual buffer size: [33m4[39m
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode routeGeometry with numeric, text, punctuation, and mixed pins
+[Azure Maps] Response content-length: 8
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode routeGeometry with numeric, text, punctuation, and mixed pins
+[Azure Maps] Actual buffer size: [33m4[39m
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should apply deterministic highContrast fallback and emit metadata warning
+[Azure Maps] Response content-length: 8
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should apply deterministic highContrast fallback and emit metadata warning
+[Azure Maps] Actual buffer size: [33m4[39m
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should preserve existing behavior and metadata for default pinLabelPreset
+[Azure Maps] Response content-length: 8
+
+stdout | tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should preserve existing behavior and metadata for default pinLabelPreset
+[Azure Maps] Actual buffer size: [33m4[39m
+
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: AzureMapsClient Construction > should create client with valid config 3ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: AzureMapsClient Construction > should strip trailing slash from endpoint 0ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: AzureMapsClient Construction > should use default API version when not provided 0ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: AzureMapsClient Construction > should use custom API version when provided 0ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Authentication > should add API key to query string 4ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Authentication > should add api-version parameter 1ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Authentication > should use correct base URL 1ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Retry Logic > should not retry on success 3ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Retry Logic > should retry on 429 rate limit 3ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Retry Logic > should retry on 500 server error 1ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Retry Logic > should not retry on 400 client error 3ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Retry Logic > should not retry on 404 not found 1ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Retry Logic > should respect max retry attempts 1ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Retry Logic > should use exponential backoff timing 2ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Error Mapping > should map 404 to GEOCODE_NO_RESULTS 2ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Error Mapping > should map 429 to RATE_LIMIT_EXCEEDED with retryAfter 0ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Error Mapping > should map network failure to NETWORK_ERROR 0ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Route Impossible Mapping > should map route impossible 400 payloads to ROUTE_IMPOSSIBLE 1ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Route Impossible Mapping > should keep malformed route requests as INVALID_INPUT 0ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Timezone Offset Formatting > should canonicalize positive offsets to +HH:MM 1ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Timezone Offset Formatting > should preserve negative sign and pad hours to -HH:MM 0ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Timezone Offset Formatting > should canonicalize zero offset to +00:00 0ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should reject jpeg format with INVALID_INPUT 0ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode a numeric pin label without breaking lon/lat parsing 28ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode multi-word and multiple labeled pins 1ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode mixed labeled and unlabeled pins 1ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should preserve path overlay encoding with labeled pins 2ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should encode routeGeometry with numeric, text, punctuation, and mixed pins 2ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should apply deterministic highContrast fallback and emit metadata warning 1ms
+ Γ£ô tests/unit/azure-maps-client.test.ts > HTTP Client: Static Map Pin Encoding > should preserve existing behavior and metadata for default pinLabelPreset 1ms
+
+ Test Files  1 passed (1)
+      Tests  30 passed (30)
+   Start at  09:56:33
+   Duration  515ms (transform 118ms, setup 53ms, import 112ms, tests 67ms, environment 0ms)
+

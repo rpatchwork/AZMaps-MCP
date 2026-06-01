@@ -93,3 +93,548 @@ Status: DONE
 Changes pushed: yes
 Summary: CI "TypeScript build" step failed because tsconfig.json was never committed to the repo. tsc (v5.9.3) found no tsconfig.json on the CI checkout and printed help text, exiting non-zero. Also added vitest.config.ts, .eslintrc.json, tests/ directory, and updated package.json scripts (lint:strict, test:required) which were all missing from git. Commit 4102d33 pushed to squad/1-fix-pin-labels.
 Next: CI re-run triggered, Morpheus re-review pending
+
+---
+Cycle: 2026-05-31T05:20:40.584Z
+From: DeploymentManifestGate
+To: Neo
+Status: ESCALATED
+Source: infra/stable/DEPLOYMENT_MANIFEST.md
+Reason: Container Apps deployment status is "⏸️ Pending" (blocked: pending).
+SLA: 4h triage SLA from escalation timestamp.
+Next: Triage deployment blockers and update deployment manifest status with remediation details.
+Escalation Artifact: .squad/work-routing/escalations/deployment-manifest-2026-05-31T05-20-40-584Z.md
+
+---
+Cycle: 2026-05-31T05:20:42.133Z
+From: DeploymentManifestGate
+To: Neo
+Status: ESCALATED
+Source: infra/stable/DEPLOYMENT_MANIFEST.md
+Reason: Container Apps deployment status is "⏸️ Pending" (blocked: pending).
+SLA: 4h triage SLA from escalation timestamp.
+Next: Triage deployment blockers and update deployment manifest status with remediation details.
+Escalation Artifact: .squad/work-routing/escalations/deployment-manifest-2026-05-31T05-20-42-133Z.md
+
+---
+Cycle: 2026-05-31T05:21:46.533Z
+From: DeploymentManifestGate
+To: Neo
+Status: ESCALATED
+Source: infra/stable/DEPLOYMENT_MANIFEST.md
+Reason: Container Apps deployment status is "⏸️ Pending" (blocked: pending).
+SLA: 4h triage SLA from escalation timestamp.
+Next: Triage deployment blockers and update deployment manifest status with remediation details.
+Escalation Artifact: .squad/work-routing/escalations/deployment-manifest-2026-05-31T05-21-46-533Z.md
+
+---
+Cycle: 2026-05-31T02:24:01.4043067-05:00
+From: Ralph
+To: Morpheus,Scribe
+Status: ASSIGNED
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Top P0 capability gap RS-001 (Release Provenance Gate) remains Not Started and is required before any client-facing retest request.
+Assignment: Morpheus (lead sign-off) + Scribe (evidence capture) to update .squad/reports/release-readiness.md with branch/commit/PR linkage, immutable artifact reference, and Approved for client retest YES/NO line.
+Gate Impact: RS-001 -> IN PROGRESS (routing visible).
+Next: Post evidence and sign-off status, then hand off RS-002 deterministic gate execution to Tank.
+
+---
+Cycle: 2026-05-31T02:24:01.4043067-05:00
+From: Ralph
+To: Tank
+Status: QUEUED
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Next queued P0 capability gap is RS-002 Deterministic Pre-Client Gates; currently Not Started.
+Recommendation: Tank to own command canon in tests/README.md and pass/fail timestamp checklist in .squad/reports/release-readiness.md immediately after RS-001 evidence block lands.
+Dependency: Start after RS-001 assignment publishes provenance evidence.
+
+---
+Cycle: 2026-05-31T12:00:00Z
+From: Ralph
+To: Tank
+Status: ASSIGNED
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: RS-004 GO reached; maintain stable-release continuity by activating RS-002 deterministic pre-client gates.
+Assignment: Tank owns RS-002 command canon execution and evidence capture in tests/README.md plus timestamped pass/fail checklist updates in .squad/reports/release-readiness.md.
+Current State: ACTIVE
+Next: Run deterministic pre-client gate sequence, publish evidence block, then hand off completion status back to Ralph.
+
+---
+Cycle: 2026-05-31T12:30:00Z
+From: Ralph
+To: Trinity
+Status: ACTIVE
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Stable-release G3 queue governance activated. Trinity's chosen top remediation item is promoted to ACTIVE for immediate execution.
+Gap Category: G3-API-CONTRACT-FORMAT (static map JPEG format mismatch)
+Owner Recommendation: Trinity (implementation lead) + Tank (deterministic validation)
+Current State: ACTIVE
+Next: Update static map format contract and validation/test coverage for explicit `jpeg` handling, then post gate evidence to `.squad/reports/release-readiness.md`.
+
+---
+Cycle: 2026-05-31T12:30:00Z
+From: Ralph
+To: Trinity,Tank
+Status: QUEUED
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Newly discovered G3 gap category queued under stable-release operations.
+Gap Category: G3-ERROR-MAPPING (reverse geocode invalid-coordinate mapping mismatch)
+Owner Recommendation: Trinity (error envelope mapping) + Tank (failing-first regression test coverage)
+Dependency: Start immediately after ACTIVE G3-API-CONTRACT-FORMAT completion evidence is posted.
+
+---
+Cycle: 2026-05-31T12:30:00Z
+From: Ralph
+To: Trinity,Tank
+Status: QUEUED
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Newly discovered G3 gap category queued under stable-release operations.
+Gap Category: G3-ERROR-MAPPING (route impossible-path error mapping mismatch)
+Owner Recommendation: Trinity (provider error normalization) + Tank (contract-safe route failure assertions)
+Dependency: Start after reverse geocode mapping category handoff is marked DONE.
+
+---
+Cycle: 2026-05-31T12:30:00Z
+From: Ralph
+To: Tank,Trinity
+Status: QUEUED
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Newly discovered G3 gap category queued under stable-release operations.
+Gap Category: G3-INTEGRATION-EXPECTATIONS (geocode country/localization/Unicode expectation mismatch)
+Owner Recommendation: Tank (assertion normalization lead) + Trinity (fixture/contract support)
+Dependency: Start after route impossible-path mapping category handoff is marked DONE.
+
+---
+Cycle: 2026-05-31T12:30:00Z
+From: Ralph
+To: Tank,Trinity
+Status: QUEUED
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Newly discovered G3 gap category queued under stable-release operations.
+Gap Category: G3-EDGE-EXPECTATIONS (reverse geocode localization plus polar/date-line/ocean mismatch)
+Owner Recommendation: Tank (edge matrix lead) + Trinity (contract alignment)
+Dependency: Start after geocode integration expectations category handoff is marked DONE.
+
+---
+Cycle: 2026-05-31T12:30:00Z
+From: Ralph
+To: Tank
+Status: QUEUED
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Newly discovered G3 gap category queued under stable-release operations.
+Gap Category: G3-NO-RESULTS-CONTRACT (POI sparse-area no-results handling mismatch)
+Owner Recommendation: Tank (empty-result contract assertions) with Trinity consult on schema semantics
+Dependency: Start after reverse geocode edge expectations category handoff is marked DONE.
+
+---
+Cycle: 2026-05-31T12:30:00Z
+From: Ralph
+To: Tank
+Status: QUEUED
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Newly discovered G3 gap category queued under stable-release operations.
+Gap Category: G3-PERFORMANCE-FIXTURE-STABILITY (benchmark concurrent geocode fixture instability)
+Owner Recommendation: Tank (benchmark fixture stabilization lead)
+Dependency: Start after POI no-results contract category handoff is marked DONE.
+
+---
+Cycle: 2026-05-31T12:30:00Z
+From: Ralph
+To: Trinity,Tank
+Status: QUEUED
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Newly discovered G3 gap category queued under stable-release operations.
+Gap Category: G3-TIMEZONE-FORMAT (timezone utcOffset plus-sign formatting mismatch)
+Owner Recommendation: Trinity (canonical formatter implementation) + Tank (unit/integration assertions)
+Dependency: Start after performance fixture stability category handoff is marked DONE.
+
+---
+Cycle: 2026-05-31T18:20:00Z
+From: Ralph
+To: Trinity,Tank
+Status: DONE (SUBSET GO)
+Source: tests/integration/reverse-geocode.test.ts
+Reason: Reverse-geocode invalid-coordinate subset gate passed; mapping-gap subset is now cleared for queue advancement.
+Gap Category: G3-ERROR-MAPPING (reverse geocode invalid-coordinate mapping mismatch)
+Evidence: npx vitest run tests/integration/reverse-geocode.test.ts -t "Validation: Invalid Coordinates" exited 0.
+Next: Advance queue to next G3 item and promote route impossible-path mapping to active recommendation.
+
+---
+Cycle: 2026-05-31T18:20:00Z
+From: Ralph
+To: Trinity,Tank
+Status: RECOMMENDED ACTIVE (NEXT IN QUEUE)
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Prior dependency satisfied by reverse-geocode invalid-coordinate subset GO.
+Gap Category: G3-ERROR-MAPPING (route impossible-path error mapping mismatch)
+Owner Recommendation: Trinity (provider error normalization) + Tank (contract-safe route failure assertions)
+Dependency: Begin now; this is the next active recommendation in stable-release G3 sequence.
+
+---
+Cycle: 2026-05-31T20:10:00Z
+From: Ralph
+To: Trinity,Tank
+Status: ACTIVE
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Promoted next-in-queue G3 route impossible-path mapping item to active execution with concrete gate deliverables.
+Gap Category: G3-ERROR-MAPPING (route impossible-path error mapping mismatch)
+Assignment: Trinity owns provider error normalization in route handling; Tank owns deterministic failing-first plus pass evidence for impossible-path route assertions.
+Concrete Next Action:
+1) Trinity: implement and document canonical impossible-path MCP error envelope behavior for route tool mismatch cases.
+2) Tank: run targeted gate `npx vitest run tests/integration/route.test.ts -t "impossible" --reporter=verbose --no-color` and capture exit status.
+3) Trinity+Tank: post evidence and gate result to `.squad/reports/release-readiness.md`, then hand off DONE/SUBSET GO back to Ralph.
+Next: On evidence post, Ralph advances queue to G3-INTEGRATION-EXPECTATIONS (geocode localization/Unicode mismatch).
+
+---
+Cycle: 2026-05-31T02:40:11.4568656-05:00
+From: Ralph
+To: Trinity,Tank
+Status: DONE (SUBSET GO)
+Source: .squad/decisions/inbox/tank-g3-route-impossible-gate-2026-05-31.md
+Reason: Tank route impossible-path gate passed for integration slice plus mapping/error primitive slices.
+Gap Category: G3-ERROR-MAPPING (route impossible-path error mapping mismatch)
+Evidence:
+1) npx vitest run tests/integration/route.test.ts -t "Edge Cases: Impossible Routes" --reporter=verbose --no-color -> pass (1/0)
+2) npx vitest run tests/unit/azure-maps-client.test.ts -t "HTTP Client: Route Impossible Mapping" --reporter=verbose --no-color -> pass (2/0)
+3) npx vitest run tests/unit/errors.test.ts -t "createRouteImpossibleError" --reporter=verbose --no-color -> pass (2/0)
+Gate Verdict: GO (no blockers)
+Next: Promote next planned queue item to ACTIVE: G3-INTEGRATION-EXPECTATIONS.
+
+---
+Cycle: 2026-05-31T02:40:11.4568656-05:00
+From: Ralph
+To: Tank,Trinity
+Status: ACTIVE
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Route impossible-path dependency is now DONE (SUBSET GO); queue advances to the next planned G3 category.
+Gap Category: G3-INTEGRATION-EXPECTATIONS (geocode country/localization/Unicode expectation mismatch)
+Assignment: Tank leads deterministic vs provider-variant assertion split; Trinity supports fixture and contract normalization.
+Concrete Next Action:
+1) Tank: isolate deterministic geocode assertions from provider-variant localization/Unicode fields in integration coverage.
+2) Trinity: normalize fixture/contract handling for localization variance so tests remain contract-safe.
+3) Tank+Trinity: post targeted gate evidence and status back to `.squad/reports/release-readiness.md` and hand off result to Ralph.
+Next: On DONE/SUBSET GO evidence post, advance queue to G3-EDGE-EXPECTATIONS (reverse geocode localization plus polar/date-line/ocean mismatch).
+
+---
+Cycle: 2026-05-31T02:52:22.2127483-05:00
+From: Ralph
+To: Tank,Trinity
+Status: NO-GO
+Source: .squad/decisions/inbox/tank-g3-integration-expectations-gate-2026-05-31.md
+Reason: Requested Tank gate artifact for current ACTIVE item is missing in inbox; no verifiable gate verdict/evidence available for queue advancement.
+Gap Category: G3-INTEGRATION-EXPECTATIONS (geocode country/localization/Unicode expectation mismatch)
+Gate Verdict: NO-GO (artifact missing / unverifiable)
+Blockers:
+1) Missing decision artifact `.squad/decisions/inbox/tank-g3-integration-expectations-gate-2026-05-31.md`.
+2) No canonical GO/NO-GO evidence block for this gap category to satisfy deterministic routing criteria.
+Next: Keep G3-INTEGRATION-EXPECTATIONS as current ACTIVE item until Tank posts the expected gate artifact and evidence. Do not promote G3-EDGE-EXPECTATIONS yet.
+
+---
+Cycle: 2026-05-31T03:05:00-05:00
+From: Ralph
+To: Tank,Trinity
+Status: NO-GO
+Source: .squad/decisions/inbox/tank-g3-integration-expectations-gate-2026-05-31.md
+Reason: Tank gate artifact now present and verified; current ACTIVE item remains blocked by reverse-geocode integration expectations that are not yet contract-safe for provider variance.
+Gap Category: G3-INTEGRATION-EXPECTATIONS (geocode country/localization/Unicode expectation mismatch)
+Gate Verdict: NO-GO (6 failing tests in reverse-geocode integration slice)
+Blockers:
+1) Locale-fragile assertion expects English token `Japan` while provider may return localized `日本`.
+2) Polar coordinate expectations assume deterministic address materialization where provider may validly return `GEOCODE_NO_RESULTS`.
+3) Date-line/ocean expectations assume `result.data.address` truthiness for coordinate classes with provider-variant sparse/no-result behavior.
+Next: Keep G3-INTEGRATION-EXPECTATIONS as current ACTIVE item. Do not promote G3-EDGE-EXPECTATIONS until reverse-geocode integration expectations are normalized to contract-safe provider-variant assertions and rerun GO.
+
+---
+Cycle: 2026-05-31T23:59:00Z
+From: Ralph
+To: Tank,Trinity
+Status: DONE (SUBSET GO)
+Source: .squad/decisions/inbox/tank-g3-integration-expectations-regate-2026-05-31.md
+Reason: Queue reconciliation applied from authoritative re-gate artifact. This supersedes prior stale NO-GO hold entries for this gap category.
+Gap Category: G3-INTEGRATION-EXPECTATIONS (geocode country/localization/Unicode expectation mismatch)
+Gate Verdict: GO
+Evidence Summary:
+1) tests/integration/geocode.test.ts -> PASS (15/15)
+2) tests/integration/reverse-geocode.test.ts -> PASS (12/12)
+3) tests/unit/azure-maps-client.test.ts -> PASS (27/27)
+4) tests/unit/reverse-geocode.test.ts -> PASS (2/2)
+Queue Reconciliation: Prior 2026-05-31 NO-GO hold entries for this category are superseded by this authoritative GO decision.
+Next: Promote next queued category G3-EDGE-EXPECTATIONS to ACTIVE.
+
+---
+Cycle: 2026-05-31T23:59:00Z
+From: Ralph
+To: Tank,Trinity
+Status: ACTIVE
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Queue advanced after G3-INTEGRATION-EXPECTATIONS reached DONE (SUBSET GO) via authoritative re-gate.
+Gap Category: G3-EDGE-EXPECTATIONS (reverse geocode localization plus polar/date-line/ocean mismatch)
+Assignment: Tank owns edge matrix lead for deterministic-vs-provider-variant coverage; Trinity owns contract alignment and fixture normalization support.
+Concrete Next Action:
+1) Tank: execute focused reverse-geocode edge matrix validation for localization, polar, date-line, and ocean scenarios with contract-safe assertions.
+2) Trinity: align fixtures/contracts for provider variance and no-results behavior where deterministic address materialization is not guaranteed.
+3) Tank+Trinity: post gate evidence and verdict in `.squad/decisions/inbox/` and summarize outcomes in `.squad/reports/release-readiness.md` before handoff back to Ralph.
+Next: On DONE/SUBSET GO evidence post, advance queue to G3-NO-RESULTS-CONTRACT.
+
+---
+Cycle: 2026-05-31T23:59:30Z
+From: Ralph
+To: Tank,Trinity
+Status: NO-GO
+Source: .squad/decisions/inbox/tank-g3-edge-expectations-gate-2026-05-31.md
+Reason: Requested edge gate artifact for current ACTIVE item is not present at the expected inbox path, so verdict and evidence are unverifiable for queue advancement.
+Gap Category: G3-EDGE-EXPECTATIONS (reverse geocode localization plus polar/date-line/ocean mismatch)
+Gate Verdict: NO-GO (artifact missing / unverifiable)
+Blockers:
+1) Missing decision artifact `.squad/decisions/inbox/tank-g3-edge-expectations-gate-2026-05-31.md`.
+2) No canonical GO/NO-GO evidence block for current ACTIVE category to satisfy deterministic routing criteria.
+Next: Keep G3-EDGE-EXPECTATIONS as current ACTIVE item until Tank posts the expected gate artifact and evidence. Do not promote G3-NO-RESULTS-CONTRACT yet.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Tank,Trinity
+Status: DONE (SUBSET GO)
+Source: .squad/decisions/inbox/tank-g3-edge-expectations-gate-2026-05-31.md
+Reason: Canonical edge gate artifact is now present with GO verdict; this supersedes prior same-day NO-GO hold entries caused by missing artifact lookup.
+Gap Category: G3-EDGE-EXPECTATIONS (reverse geocode localization plus polar/date-line/ocean mismatch)
+Gate Verdict: GO
+Queue Reconciliation: Prior 2026-05-31 NO-GO hold entries for this category are superseded by this authoritative GO decision.
+Next: Promote next queued category G3-NO-RESULTS-CONTRACT to ACTIVE.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Tank,Trinity
+Status: ACTIVE
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Queue advanced after G3-EDGE-EXPECTATIONS reached DONE (SUBSET GO) via canonical gate artifact.
+Gap Category: G3-NO-RESULTS-CONTRACT (POI sparse-area no-results handling mismatch)
+Assignment: Tank owns deterministic no-results contract validation; Trinity supports contract and fixture normalization.
+Concrete Next Action:
+1) Tank: run focused POI sparse-area integration validation for deterministic no-results/error contract behavior.
+2) Trinity: normalize provider-variant fixtures/assertions to preserve contract-safe expectations.
+3) Tank+Trinity: publish gate evidence and verdict in `.squad/decisions/inbox/` and summarize in `.squad/reports/release-readiness.md` before handoff back to Ralph.
+Next: On DONE/SUBSET GO evidence post, advance queue to the subsequent queued G3 category.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Tank,Trinity
+Status: NO-GO
+Source: .squad/decisions/inbox/tank-g3-poi-no-results-gate-2026-05-31.md
+Reason: Requested POI no-results gate artifact is missing at the canonical inbox path, so verdict/evidence cannot be verified for queue advancement.
+Gap Category: G3-NO-RESULTS-CONTRACT (POI sparse-area no-results handling mismatch)
+Gate Verdict: NO-GO (artifact missing / unverifiable)
+Blockers:
+1) Missing decision artifact `.squad/decisions/inbox/tank-g3-poi-no-results-gate-2026-05-31.md`.
+2) No canonical GO/NO-GO evidence block for current ACTIVE category to satisfy deterministic routing criteria.
+Next: Keep G3-NO-RESULTS-CONTRACT as current ACTIVE item until Tank posts the expected gate artifact and evidence. Do not promote G3-PERFORMANCE-FIXTURE-STABILITY yet.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Tank,Trinity
+Status: DONE (SUBSET GO)
+Source: .squad/decisions/inbox/tank-g3-poi-no-results-gate-2026-05-31.md
+Reason: Canonical POI no-results gate artifact is present with GO verdict; this supersedes prior same-day NO-GO hold entries caused by artifact-missing lookup state.
+Gap Category: G3-NO-RESULTS-CONTRACT (POI sparse-area no-results handling mismatch)
+Gate Verdict: GO
+Queue Reconciliation: Prior 2026-05-31 NO-GO hold entries for this category are superseded by this authoritative GO decision.
+Next: Promote next queued category G3-PERFORMANCE-FIXTURE-STABILITY to ACTIVE.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Tank,Trinity
+Status: ACTIVE
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Queue advanced after G3-NO-RESULTS-CONTRACT reached DONE (SUBSET GO) via canonical gate artifact.
+Gap Category: G3-PERFORMANCE-FIXTURE-STABILITY (benchmark concurrent geocode fixture instability)
+Assignment: Tank leads benchmark fixture stabilization and deterministic repeatability checks; Trinity supports fixture-contract alignment where shared test semantics require normalization.
+Concrete Next Action:
+1) Tank: run performance benchmark slices repeatedly to identify nondeterministic fixture paths and stabilize assertions.
+2) Trinity: assist with contract-safe fixture normalization where benchmark behavior depends on shared parsing or response-shape expectations.
+3) Tank+Trinity: publish gate evidence and verdict in `.squad/decisions/inbox/` and summarize in `.squad/reports/release-readiness.md` before handoff back to Ralph.
+Next: On DONE/SUBSET GO evidence post, advance queue to G3-TIMEZONE-FORMAT.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Tank,Trinity
+Status: DONE
+Source: .squad/decisions/inbox/tank-g3-performance-fixture-stability-2026-05-31.md
+Reason: Primary decision artifact `.squad/decisions/inbox/trinity-g3-performance-fixture-gate-2026-05-31.md` is absent. Per mission fallback policy, consumed Tank gate artifact as authoritative for this cycle and superseded pending-wait state.
+Gap Category: G3-PERFORMANCE-FIXTURE-STABILITY (benchmark concurrent geocode fixture instability)
+Gate Verdict: GO
+Queue Reconciliation: Primary artifact missing; fallback artifact accepted as authoritative evidence source for deterministic queue progression.
+Next: Promote next queued category G3-TIMEZONE-FORMAT to ACTIVE.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Tank,Trinity
+Status: ACTIVE
+Source: .squad/planning/sprint-001-v1-launch.md
+Reason: Queue advanced after G3-PERFORMANCE-FIXTURE-STABILITY reached DONE using fallback-authoritative gate evidence.
+Gap Category: G3-TIMEZONE-FORMAT (timezone utcOffset plus-sign formatting mismatch)
+Assignment: Tank leads deterministic timezone format gate validation; Trinity supports contract normalization if output-format assertions require adjustment.
+Concrete Next Action:
+1) Tank: run focused timezone integration/unit slices that cover utcOffset plus-sign formatting and provider-variant-safe assertions.
+2) Trinity: normalize formatter/contract behavior only where deterministic output rules require implementation alignment.
+3) Tank+Trinity: publish gate artifact in `.squad/decisions/inbox/` and summarize evidence in `.squad/reports/release-readiness.md` before handoff back to Ralph.
+Next: On DONE/NO-GO evidence post, reconcile queue state for subsequent G3 completion.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Tank,Trinity
+Status: NO-GO
+Source: .squad/decisions/inbox/tank-g3-timezone-format-gate-2026-05-31.md
+Reason: Required primary timezone decision artifact is missing from `.squad/decisions/inbox/`; mission policy prohibits inferred verdicts when the source record is absent.
+Gap Category: G3-TIMEZONE-FORMAT (timezone utcOffset plus-sign formatting mismatch)
+Gate Verdict: NO-GO (Artifact Missing)
+Queue Reconciliation: Hold current ACTIVE item and do not close G3 queue until canonical timezone gate artifact is posted.
+Next: Keep G3-TIMEZONE-FORMAT as ACTIVE. Await Tank timezone gate artifact, then re-run queue reconciliation.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Tank,Trinity
+Status: DONE (SUBSET GO)
+Source: .squad/decisions/inbox/tank-g3-timezone-format-gate-2026-05-31.md
+Reason: Canonical timezone gate artifact is now verified present with GO verdict; this supersedes prior same-day NO-GO hold caused by artifact-missing lookup state.
+Gap Category: G3-TIMEZONE-FORMAT (timezone utcOffset plus-sign formatting mismatch)
+Gate Verdict: GO
+Queue Reconciliation: Prior 2026-05-31 NO-GO hold entries for this category are superseded by this authoritative GO decision.
+Next: No G3 items remain queued or active. Append explicit queue closure note.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Squad
+Status: CLOSED
+Source: .squad/decisions/inbox/tank-g3-timezone-format-gate-2026-05-31.md
+Reason: `G3-TIMEZONE-FORMAT` is the terminal planned G3 category and is now reconciled as DONE (SUBSET GO) from canonical gate evidence.
+Queue Closure: G3 queue closed. No G3 items remain queued or active.
+Next: Preserve closed-state audit trail unless a new G3 category is explicitly added to the plan.
+
+---
+Cycle: 2026-05-31T23:59:59Z
+From: Ralph
+To: Squad
+Status: CLEAR
+Source: .squad/reports/release-readiness.md
+Reason: RS-005 completeness review gate is now published with explicit PASS criteria, checklist coverage for every exposed MCP tool, and owner sign-off.
+Board State:
+- Done: RS-002 PASS evidence published, G3 queue closed, RS-005 PASS published.
+- Blocked: No active squad work items remain.
+- External blocker: Azure Maps static image rendering still lacks native label contrast styling controls; tracked as RS-004 follow-up and documented limitation, not an active board item.
+Next: Keep board CLEAR unless a new exposed capability or Azure Maps label-styling change re-opens RS-004/RS-005 scope.
+
+---
+Cycle: 2026-05-31 (final board publication)
+From: Ralph
+To: Squad
+Status: CLOSED
+Source: .squad/planning/sprint-001-v1-launch.md; .squad/reports/release-readiness.md; terminal session context
+Reason: Final completion push is recorded and the last full-suite validation in session context completed with `FULL_SUITE_EXIT=0`, while the prior handoff cycle already closed the terminal G3 queue item.
+Queue Closure Summary:
+1) Sprint plan state for the G3 backlog is fully reconciled and closed; no planned G3 items remain queued or active.
+2) Completion push is present on branch `fix/static-pin-label-stability-gates` and the local full-suite run completed successfully after the earlier targeted static-map failure.
+3) Earlier RS-001 / RS-002 routing entries remain in this log as historical audit trail only; they are not current active queue items for Ralph after the completion push.
+Board Status: CLEAR
+Remaining: No active queue items remain. The release-readiness report still reflects pre-final-green gate state and explicit sign-off fields that were not refreshed in this publication step.
+
+---
+Cycle: 2026-05-31 (final gate reconciliation publication)
+From: Ralph
+To: Squad
+Status: CLEAR
+Source: .squad/reports/release-readiness.md; .squad/planning/sprint-001-v1-launch.md; API-REFERENCE.md
+Reason: Publish final board state after Morpheus reconciles release gates and distinguish resolved documentation drift from still-blocked provenance work.
+Board State:
+- Done gates: RS-002 PASS retained, RS-003 completed deployment verification retained, RS-005 reconciled because `maps_generate_locked_html` is now published in `API-REFERENCE.md`.
+- Blocked gates: RS-001 remains blocked because the release provenance block still lacks the candidate PR link in current evidence.
+- Non-blocking follow-up: RS-004 readability expansion remains tracked work only; it does not create an active Ralph queue item.
+Board Status: CLEAR
+Next: Keep board CLEAR unless a new active queue item is opened or the RS-001 provenance gap is promoted back into active routing.
+
+---
+Cycle: 2026-06-01T00:00:00Z
+From: Tank
+To: Ralph
+Status: DONE (SUBSET GO)
+Source: .squad/decisions/inbox/tank-release-checklist-tests-2026-06-01.md
+Reason: Tank completed same-day focused RS-002 preflight execution and published fresh evidence for required precheck + G1 + G2 deterministic gates.
+Evidence:
+1) Precheck `AZURE_MAPS_API_KEY` present -> PASS
+2) G1 `npx vitest run tests/integration/static-map.test.ts -t "Labeled Pins: URL Encoding Edge Cases" --reporter=verbose --no-color` -> `PREFLIGHT_G1_VERBOSE_EXIT=0`
+3) G2 `npx vitest run tests/unit/azure-maps-client.test.ts --reporter=verbose --no-color` -> `PREFLIGHT_G2_VERBOSE_EXIT=0`
+Residual Blocker:
+1) G3 `npx vitest run` for 2026-06-01 candidate is not yet executed in the same evidence set.
+Next: Keep RS-002 in CONDITIONAL state until G3 fresh exit-0 evidence is posted.
+
+---
+Cycle: 2026-06-01T00:00:00Z
+From: Morpheus
+To: Ralph
+Status: DONE (ANALYSIS COMPLETE)
+Source: .squad/reports/release-gaps-2026-06-01.md
+Reason: Morpheus published a current-candidate release-gap assessment with explicit owner checklist and NO-GO criteria.
+Assessment Outcome:
+1) Commit-lineage divergence remains unresolved for current candidate.
+2) Worktree cleanliness/immutability gap remains unresolved.
+3) RS-001/RS-002/RS-005 evidence refresh is required for the current candidate snapshot.
+Next: Hold final GO publication until Tank/Neo/Scribe refresh evidence and Morpheus performs final gate reconciliation.
+
+---
+Cycle: 2026-06-01T00:00:00Z
+From: Neo
+To: Ralph
+Status: DONE (EXECUTION SUBSET)
+Source: terminal session context (2026-06-01)
+Reason: Neo completed cloud execution steps for candidate image production/remediation command flow.
+Execution Evidence:
+1) `az deployment group create ... --name containerapp-remediation-<timestamp>` -> exit code 0
+2) `az acr build -r azmapsmcp -t azmaps-mcp:commit-<sha> -f .scratch/Dockerfile.local-fallback .` -> exit code 0
+Residual Blocker:
+1) RS-003 parity recheck evidence block is not yet published into `.squad/reports/deployment-verification.md` for this candidate cycle.
+2) Post-release provenance update in `infra/stable/DEPLOYMENT_MANIFEST.md` remains pending.
+Next: Keep RS-003 as pending-refresh until Neo posts parity verification and manifest provenance updates.
+
+---
+Cycle: 2026-06-01T00:00:00Z
+From: Ralph
+To: Squad
+Status: BOARD UPDATE
+Source: .squad/decisions/inbox/tank-release-checklist-tests-2026-06-01.md; .squad/reports/release-gaps-2026-06-01.md; terminal session context
+Reason: Owner-action execution monitored for Tank/Neo/Morpheus in the current candidate cycle.
+Board State:
+- Done: Tank focused RS-002 preflight subset (Precheck/G1/G2), Morpheus release-gap assessment artifact, Neo execution subset for deploy/build commands.
+- Blocked: RS-002 missing same-day G3 full-suite evidence; RS-003 parity block + deployment manifest provenance refresh not yet published; final Morpheus GO/NO-GO awaiting refreshed evidence set.
+- External blocker only (non-board): Azure Maps native label contrast styling controls remain platform-limited and tracked as documented follow-up.
+Board Status: NOT CLEAR
+Next: Promote to CLEAR only after remaining owner refresh items are complete and only external blockers remain.
+
+---
+Cycle: 2026-06-01 (post-Morpheus consistency reconciliation)
+From: Ralph
+To: Squad
+Status: BOARD PUBLICATION
+Source: .squad/reports/release-readiness.md; .squad/decisions/inbox/morpheus-release-verdict-2026-06-01.md; .squad/decisions/inbox/ralph-release-checklist-meeting-2026-06-01.md
+Reason: Publish board state after Morpheus final gate reconciliation for the 2026-06-01 candidate snapshot.
+Owner-Action Completion Summary:
+1) Scribe (RS-001 provenance refresh): COMPLETE (release-readiness includes provenance block and sign-off lines).
+2) Trinity (RS-005 drift confirmation): COMPLETE (RS-005 remains PASS with no surfaced drift in reconciliation inputs).
+3) Morpheus (final GO/NO-GO authority): COMPLETE (final verdict published as NO-GO).
+4) Tank (RS-002 deterministic rerun): PARTIAL (Precheck/G1/G2 complete; required G3 full-suite refresh missing for same-day checkpoint).
+5) Neo (RS-003 parity recheck): NOT COMPLETE (same-day parity artifact with revision/image/endpoint+labeled-pin routeGeometry smoke not posted).
+Board State:
+- Done: RS-001 PASS retained, RS-005 PASS retained, Morpheus final reconciliation published.
+- Blocked: RS-002 missing G3 same-day evidence; RS-003 parity refresh missing.
+Board Status: BLOCKED
+Remaining Unexecuted Owned Actions:
+1) Tank: Execute and publish RS-002 G3 `npx vitest run` same-day exit-0 evidence for 2026-06-01.
+2) Neo: Publish RS-003 same-day parity verification artifact (active revision, image digest, `/healthz`, `tools/list`, labeled-pin `routeGeometry` smoke).
+Next: Keep board BLOCKED until both remaining owned actions are executed and reflected in release-readiness/deployment-verification evidence for one consistent candidate snapshot.
