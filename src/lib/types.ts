@@ -240,7 +240,8 @@ export const StaticMapParamsSchema = z.object({
   height: z.number().min(1).max(2048).default(600),
   routeGeometry: z.string().optional(), // Encoded polyline or GeoJSON LineString
   pins: z.array(PinSchema).optional(), // POI markers with optional labels
-  format: z.enum(['png', 'jpeg']).default('png'),
+  pinLabelPreset: z.enum(['default', 'highContrast']).default('default'),
+  format: z.enum(['png']).default('png'),
 });
 
 export type StaticMapParams = z.infer<typeof StaticMapParamsSchema>;
@@ -249,8 +250,17 @@ export const StaticMapResultSchema = z.object({
   success: z.literal(true),
   data: z.object({
     imageBase64: z.string(), // Base64-encoded image
-    contentType: z.string(), // "image/png" or "image/jpeg"
+    contentType: z.string(), // "image/png"
     sizeBytes: z.number(),
+    metadata: z
+      .object({
+        requestedPinLabelPreset: z.enum(['default', 'highContrast']),
+        effectivePinLabelPreset: z.enum(['default', 'highContrast']),
+        fallbackApplied: z.boolean().optional(),
+        fallbackStrategy: z.string().optional(),
+        warnings: z.array(z.string()).optional(),
+      })
+      .optional(),
   }),
 });
 

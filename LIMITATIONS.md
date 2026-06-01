@@ -108,6 +108,46 @@ az containerapp revision restart \
 
 ---
 
+### 5. Static Pin Label High-Contrast Styling (Fallback Mode)
+
+**Issue:** Azure Maps static map rendering does not expose a reliable native control for full pin label contrast styling.
+
+**Current Behavior:**
+- `maps_render_static_map` supports `pinLabelPreset` with `default | highContrast`
+- `default` preserves existing behavior
+- `highContrast` uses deterministic fallback: normalize whitespace and uppercase label text
+
+**Impact:** Label readability improves in many scenarios, but this is not equivalent to true visual contrast styling (for example, background halo or text stroke).
+
+**Workaround:**
+- Use short, clear labels
+- Prefer `maps_generate_locked_html` for advanced styling control when presentation quality is critical
+
+**Status:** Documented; full native styling remains dependent on Azure Maps static rendering capabilities
+
+**Why:** This preserves backward compatibility while providing a safe and explicit MVP control for readability.
+
+---
+
+### 6. Static Map JPEG Not Supported (PNG Contract)
+
+**Issue:** The static map tool contract is PNG-only.
+
+**Current Behavior:**
+- `maps_render_static_map` supports only `format: "png"`
+- Requests specifying `format: "jpeg"` return `INVALID_INPUT` with guidance to use PNG
+
+**Impact:** Clients expecting JPEG output must switch to PNG decoding and storage.
+
+**Workaround:**
+- Request PNG output and, if needed, convert PNG to JPEG client-side after receiving the base64 payload
+
+**Status:** Documented contract behavior for deterministic interoperability
+
+**Why:** Azure Maps static render behavior for JPEG is not reliable in this implementation path. PNG-only avoids ambiguous behavior and keeps responses deterministic.
+
+---
+
 ## Deferred Features (V1.1)
 
 The following enhancements are planned for V1.1 (target: June 2026):

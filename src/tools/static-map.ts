@@ -1,7 +1,7 @@
 import { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { AzureMapsClient } from '../lib/azure-maps-client.js';
 import { StaticMapParamsSchema } from '../lib/types.js';
-import { AzureMapsError } from '../lib/errors.js';
+import { AzureMapsError, ErrorCode } from '../lib/errors.js';
 
 // ============================================================================
 // TOOL DEFINITION: maps_render_static_map
@@ -10,7 +10,7 @@ import { AzureMapsError } from '../lib/errors.js';
 export const staticMapTool: Tool = {
   name: 'maps_render_static_map',
   description:
-    '🏷️ LABELED PINS FULLY SUPPORTED 🏷️ - Generate a static map image (PNG/JPEG) with route overlays and LABELED POI markers. **EACH PIN CAN HAVE A TEXT LABEL** to identify locations (e.g., "Start", "Hotel", "Airport Terminal A", "Restaurant", "Waypoint 1"). Returns base64-encoded image suitable for embedding. **LABEL EXAMPLES:** Single labeled pin: [{latitude: 47.6062, longitude: -122.3321, label: "Start"}] | Multiple labeled pins: [{latitude: 47.6062, longitude: -122.3321, label: "Departure"}, {latitude: 47.6205, longitude: -122.3493, label: "Hotel Check-in"}, {latitude: 47.6097, longitude: -122.3331, label: "Dinner Reservation"}] | Mixed labeled and unlabeled: [{latitude: 47.6062, longitude: -122.3321, label: "Airport"}, {latitude: 47.6205, longitude: -122.3493}] (second pin has no label). **The "label" property is OPTIONAL but RECOMMENDED for clarity.** ⚠️ URL LENGTH LIMIT: Routes with 100+ waypoints will likely FAIL due to HTTP GET URL size constraints. For large routes (100+ waypoints), use maps_generate_locked_html instead, which bypasses URL limits and generates a complete self-contained HTML file.',
+    '🏷️ LABELED PINS FULLY SUPPORTED 🏷️ - Generate a static map image (PNG) with route overlays and LABELED POI markers. **EACH PIN CAN HAVE A TEXT LABEL** to identify locations (e.g., "Start", "Hotel", "Airport Terminal A", "Restaurant", "Waypoint 1"). Returns base64-encoded image suitable for embedding. **LABEL EXAMPLES:** Single labeled pin: [{latitude: 47.6062, longitude: -122.3321, label: "Start"}] | Multiple labeled pins: [{latitude: 47.6062, longitude: -122.3321, label: "Departure"}, {latitude: 47.6205, longitude: -122.3493, label: "Hotel Check-in"}, {latitude: 47.6097, longitude: -122.3331, label: "Dinner Reservation"}] | Mixed labeled and unlabeled: [{latitude: 47.6062, longitude: -122.3321, label: "Airport"}, {latitude: 47.6205, longitude: -122.3493}] (second pin has no label). **The "label" property is OPTIONAL but RECOMMENDED for clarity.** ⚠️ URL LENGTH LIMIT: Routes with 100+ waypoints will likely FAIL due to HTTP GET URL size constraints. For large routes (100+ waypoints), use maps_generate_locked_html instead, which bypasses URL limits and generates a complete self-contained HTML file.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -65,10 +65,17 @@ export const staticMapTool: Tool = {
           required: ['latitude', 'longitude'],
         },
       },
+      pinLabelPreset: {
+        type: 'string',
+        description:
+          'Map-level readability preset for pin labels. "default" preserves existing behavior. "highContrast" enables deterministic readability fallback when native static-map contrast styling is unavailable. Default: "default".',
+        enum: ['default', 'highContrast'],
+      },
       format: {
         type: 'string',
-        description: 'Image format. Default: "png"',
-        enum: ['png', 'jpeg'],
+        description:
+          'Image format. Only "png" is supported. Requests using "jpeg" return INVALID_INPUT. Default: "png"',
+        enum: ['png'],
       },
     },
     required: ['center'],
@@ -84,7 +91,41 @@ export async function handleRenderStaticMap(
   client: AzureMapsClient
 ): Promise<any> {
   try {
-    const params = StaticMapParamsSchema.parse(args);
+    const parsed = StaticMapParamsSchema.safeParse(args);
+    if (!parsed.success) {
+      const requestedFormat =
+        typeof args === 'object' && args !== null && 'format' in args
+          ? (args as { format?: unknown }).format
+          : undefined;
+
+      if (requestedFormat === 'jpeg') {
+        return new AzureMapsError(
+          ErrorCode.INVALID_INPUT,
+          'Static map format "jpeg" is not supported. Use format="png".',
+          {
+            retryable: false,
+            details: {
+              parameter: 'format',
+              value: 'jpeg',
+              supportedValues: ['png'],
+            },
+          }
+        ).toErrorResponse();
+      }
+
+      return new AzureMapsError(
+        ErrorCode.INVALID_INPUT,
+        'Invalid parameters for maps_render_static_map.',
+        {
+          retryable: false,
+          details: {
+            issues: parsed.error.issues,
+          },
+        }
+      ).toErrorResponse();
+    }
+
+    const params = parsed.data;
     const result = await client.renderStaticMap(params);
     return result;
   } catch (error) {

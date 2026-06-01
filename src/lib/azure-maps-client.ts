@@ -23,12 +23,15 @@ import {
 } from './types.js';
 import {
   AzureMapsError,
+  ErrorCode,
   createNetworkError,
   mapHttpStatusToError,
   createGeocodeNoResultsError,
   createPOINoResultsError,
   createRouteImpossibleError,
   createOverlayTooLargeError,
+  createInvalidCoordinatesError,
+  createInvalidInputError,
 } from './errors.js';
 
 // ============================================================================
@@ -188,6 +191,18 @@ export class AzureMapsClient {
   async reverseGeocode(
     params: ReverseGeocodeParams
   ): Promise<ReverseGeocodeResult> {
+    // Enforce deterministic contract mapping before network call.
+    if (
+      !Number.isFinite(params.latitude) ||
+      !Number.isFinite(params.longitude) ||
+      params.latitude < -90 ||
+      params.latitude > 90 ||
+      params.longitude < -180 ||
+      params.longitude > 180
+    ) {
+      throw createInvalidCoordinatesError(params.latitude, params.longitude);
+    }
+
     const url = this.buildUrl('/search/address/reverse/json', {
       query: `${params.latitude},${params.longitude}`,
     });
@@ -313,7 +328,19 @@ export class AzureMapsClient {
     }
 
     // Use GET request (matches Niobe's validated curl command)
-    const response = await this.fetchWithRetry(url);
+    let response: Response;
+    try {
+      response = await this.fetchWithRetry(url);
+    } catch (error) {
+      if (
+        error instanceof AzureMapsError &&
+        error.code === ErrorCode.INVALID_INPUT &&
+        this.isDeterministicRouteImpossiblePayload(error.message)
+      ) {
+        throw createRouteImpossibleError(this.extractRouteImpossibleReason(error.message));
+      }
+      throw error;
+    }
 
     const data = await response.json() as AzureMapsRouteResponse;
 
@@ -409,6 +436,13 @@ export class AzureMapsClient {
   // ==========================================================================
 
   async renderStaticMap(params: StaticMapParams): Promise<StaticMapResult> {
+    const requestedFormat = (params as { format?: string }).format ?? 'png';
+    if (requestedFormat !== 'png') {
+      throw createInvalidInputError(
+        `Static map format "${requestedFormat}" is not supported. Use format="png".`
+      );
+    }
+
     // ==========================================================================
     // PRE-FLIGHT VALIDATION: Check URL size before making API call
     // ==========================================================================
@@ -456,6 +490,25 @@ export class AzureMapsClient {
     // GENERATE STATIC MAP (if validation passed)
     // ==========================================================================
     
+    const requestedPinLabelPreset = params.pinLabelPreset ?? 'default';
+    const pinLabelWarnings: string[] = [];
+
+    // Azure Maps static map currently does not expose a reliable pin-label contrast
+    // styling primitive. For highContrast, apply a deterministic text fallback.
+    const formatLabelForPreset = (label: string): string => {
+      if (requestedPinLabelPreset !== 'highContrast') {
+        return label;
+      }
+
+      return label.trim().replace(/\s+/g, ' ').toUpperCase();
+    };
+
+    if (requestedPinLabelPreset === 'highContrast') {
+      pinLabelWarnings.push(
+        'pinLabelPreset="highContrast" uses deterministic fallback: label text is normalized and uppercased because Azure Maps static pins do not provide full label contrast styling controls.'
+      );
+    }
+
     // Build pins parameter.
     // Azure Maps static image API requires: default||lon lat|lon lat...
     // Labeled pins require a strict token shape with no space between label and longitude:
@@ -469,9 +522,11 @@ export class AzureMapsClient {
           return coordinates;
         }
 
+        const adjustedLabel = formatLabelForPreset(p.label);
+
         // Keep the label quoted so spaces/punctuation stay inside the label token.
         // Important: do not add a space between closing quote and longitude.
-        return `'${p.label}'${coordinates}`;
+        return `'${adjustedLabel}'${coordinates}`;
       });
       pinsParam = `${style}||${pinLocations.join('|')}`;
     }
@@ -482,7 +537,7 @@ export class AzureMapsClient {
       zoom: (params.zoom ?? 12).toString(),
       width: (params.width ?? 800).toString(),  // Default width: 800
       height: (params.height ?? 600).toString(), // Default height: 600
-      format: params.format,
+      format: 'png',
       // path: DO NOT include here - URLSearchParams will encode space as + (wrong)
       // pins: DO NOT include here - URLSearchParams will encode space as + (wrong)
     };
@@ -553,8 +608,18 @@ export class AzureMapsClient {
       success: true,
       data: {
         imageBase64: base64,
-        contentType: `image/${params.format}`,
+        contentType: 'image/png',
         sizeBytes: buffer.byteLength,
+        metadata: {
+          requestedPinLabelPreset,
+          effectivePinLabelPreset: requestedPinLabelPreset,
+          fallbackApplied: requestedPinLabelPreset === 'highContrast',
+          fallbackStrategy:
+            requestedPinLabelPreset === 'highContrast'
+              ? 'normalize-whitespace-and-uppercase-label-text'
+              : undefined,
+          warnings: pinLabelWarnings.length > 0 ? pinLabelWarnings : undefined,
+        },
       },
     };
   }
@@ -647,9 +712,13 @@ export class AzureMapsClient {
   }
 
   private formatUtcOffset(offset: string): string {
-    // Convert "HH:MM:SS" to "+/-HH:MM"
-    const parts = offset.split(':');
-    return `${parts[0]}:${parts[1]}`;
+    // Canonicalize to +/-HH:MM for consistent API contract output.
+    const [rawHours = '0', rawMinutes = '00'] = offset.trim().split(':');
+    const sign = rawHours.startsWith('-') ? '-' : '+';
+    const hours = rawHours.replace(/^[+-]/, '').padStart(2, '0');
+    const minutes = rawMinutes.padStart(2, '0');
+
+    return `${sign}${hours}:${minutes}`;
   }
 
   private encodePolyline(legs: any[]): string {
@@ -664,6 +733,52 @@ export class AzureMapsClient {
       type: 'LineString',
       coordinates,
     });
+  }
+
+  private isDeterministicRouteImpossiblePayload(payload: string): boolean {
+    const lower = payload.toLowerCase();
+
+    const impossibleIndicators = [
+      'no route',
+      'no valid route',
+      'no_route_found',
+      'route not found',
+      'cannot find route',
+      'unable to calculate route',
+      'path not found',
+      'no path',
+      'cannot be reached',
+      'impossible route',
+    ];
+
+    const invalidInputIndicators = [
+      'invalid',
+      'must be',
+      'latitude',
+      'longitude',
+      'query',
+      'parameter',
+      'malformed',
+    ];
+
+    const hasImpossibleSignal = impossibleIndicators.some((pattern) =>
+      lower.includes(pattern)
+    );
+    const hasInvalidSignal = invalidInputIndicators.some((pattern) =>
+      lower.includes(pattern)
+    );
+
+    return hasImpossibleSignal && !hasInvalidSignal;
+  }
+
+  private extractRouteImpossibleReason(payload: string): string {
+    const trimmed = payload.trim();
+    if (!trimmed) {
+      return 'No route found between waypoints';
+    }
+
+    // Keep error messages bounded and deterministic if upstream payload is verbose.
+    return trimmed.length > 240 ? `${trimmed.slice(0, 237)}...` : trimmed;
   }
 
 }

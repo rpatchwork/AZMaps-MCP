@@ -87,18 +87,46 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: POI Search', () => {
     it.each(pois.sparse_areas)(
       'should handle sparse POIs in $name',
       async ({ latitude, longitude, category, radius, expected_max_results }) => {
-        const result = await client.searchPOIs({
-          latitude,
-          longitude,
-          category,
-          radius,
-          maxResults: 20,
-        });
+        const outcome = await client
+          .searchPOIs({
+            latitude,
+            longitude,
+            category,
+            radius,
+            maxResults: 20,
+          })
+          .then((result) => ({ kind: 'success' as const, result }))
+          .catch((error) => ({ kind: 'error' as const, error }));
 
-        expect(result.success).toBe(true);
-        expect(result.data.pois.length).toBeLessThanOrEqual(expected_max_results);
+        if (outcome.kind === 'success') {
+          expect(outcome.result.success).toBe(true);
+          expect(outcome.result.data.pois.length).toBeGreaterThan(0);
+          expect(outcome.result.data.pois.length).toBeLessThanOrEqual(
+            expected_max_results
+          );
+        } else {
+          expect(outcome.error).toMatchObject({
+            code: ErrorCode.POI_NO_RESULTS,
+            retryable: false,
+          });
+        }
       }
     );
+
+    it('should return POI_NO_RESULTS for remote ocean coordinates', async () => {
+      await expect(
+        client.searchPOIs({
+          latitude: 0,
+          longitude: -170,
+          category: 'restaurant',
+          radius: 1000,
+          maxResults: 10,
+        })
+      ).rejects.toMatchObject({
+        code: ErrorCode.POI_NO_RESULTS,
+        retryable: false,
+      });
+    });
   });
 
   describe('Parameter: maxResults', () => {

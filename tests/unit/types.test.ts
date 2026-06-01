@@ -367,6 +367,38 @@ describe('Type Validation: StaticMapParamsSchema', () => {
     expect(result.format).toBe('png');
   });
 
+  it('should apply default pinLabelPreset (default)', () => {
+    const input = {
+      center: { latitude: 47.6062, longitude: -122.3321 },
+    };
+    const result = StaticMapParamsSchema.parse(input);
+    expect(result.pinLabelPreset).toBe('default');
+  });
+
+  it('should accept pinLabelPreset highContrast', () => {
+    const valid = {
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      pinLabelPreset: 'highContrast',
+    };
+    expect(() => StaticMapParamsSchema.parse(valid)).not.toThrow();
+  });
+
+  it('should reject invalid pinLabelPreset', () => {
+    const invalid = {
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      pinLabelPreset: 'bold',
+    };
+    expect(() => StaticMapParamsSchema.parse(invalid)).toThrow();
+  });
+
+  it('should reject jpeg format (png-only contract)', () => {
+    const invalid = {
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      format: 'jpeg',
+    };
+    expect(() => StaticMapParamsSchema.parse(invalid)).toThrow();
+  });
+
   it('should reject zoom < 0', () => {
     const invalid = {
       center: { latitude: 47.6062, longitude: -122.3321 },

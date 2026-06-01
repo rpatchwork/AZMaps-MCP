@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest';
 import { AzureMapsClient } from '../../src/lib/azure-maps-client.js';
+import { ErrorCode } from '../../src/lib/errors.js';
 
 const API_KEY = process.env.AZURE_MAPS_API_KEY;
 const SKIP_INTEGRATION = !API_KEY;
@@ -275,7 +276,7 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Static Map', () => {
   });
 
   describe('Edge Cases: Large Route (Cross-Country)', () => {
-    it('should generate map with cross-country route', async () => {
+    it('should reject cross-country route overlay when geometry exceeds URL limit', async () => {
       const route = await client.calculateRoute({
         waypoints: [
           { latitude: 47.6062, longitude: -122.3321 }, // Seattle
@@ -284,7 +285,7 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Static Map', () => {
         outputLevel: 'full',
       });
 
-      const mapResult = await client.renderStaticMap({
+      const oversizedRouteRequest = client.renderStaticMap({
         center: { latitude: 42, longitude: -95 }, // Midpoint
         zoom: 5,
         width: 1024,
@@ -292,8 +293,30 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Static Map', () => {
         routeGeometry: route.data.geometry,
       });
 
-      expect(mapResult.success).toBe(true);
-      expect(mapResult.data.imageBase64).toBeTruthy();
+      await expect(oversizedRouteRequest).rejects.toMatchObject({
+        code: ErrorCode.OVERLAY_TOO_LARGE,
+        retryable: false,
+        details: expect.objectContaining({
+          pinCount: 0,
+          urlLimit: 4096,
+          maxRecommendedPoints: 100,
+        }),
+      });
+
+      try {
+        await oversizedRouteRequest;
+      } catch (error: any) {
+        expect(error.message).toContain('Route overlay exceeds Azure Maps URL limit');
+        expect(error.details.routePointCount).toBeGreaterThan(
+          error.details.maxRecommendedPoints
+        );
+        expect(error.details.estimatedUrlLength).toBeGreaterThan(
+          error.details.urlLimit
+        );
+        expect(error.details.suggestions).toContain(
+          'Break route into multiple map segments'
+        );
+      }
     });
   });
 
@@ -308,14 +331,16 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Static Map', () => {
       expect(result.data.contentType).toBe('image/png');
     });
 
-    it('should generate JPEG format', async () => {
-      const result = await client.renderStaticMap({
-        center: { latitude: 47.6062, longitude: -122.3321 },
-        format: 'jpeg',
+    it('should reject JPEG format with INVALID_INPUT guidance', async () => {
+      await expect(
+        client.renderStaticMap({
+          center: { latitude: 47.6062, longitude: -122.3321 },
+          format: 'jpeg',
+        } as any)
+      ).rejects.toMatchObject({
+        code: ErrorCode.INVALID_INPUT,
+        retryable: false,
       });
-
-      expect(result.success).toBe(true);
-      expect(result.data.contentType).toBe('image/jpeg');
     });
   });
 
