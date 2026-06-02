@@ -900,6 +900,81 @@ describe('HTTP Client: Static Map Pin Encoding', () => {
     expect(result.data.metadata?.warnings?.[0]).toContain('deterministic fallback');
   });
 
+  it('should encode pinStyle modifiers for labeled pins', async () => {
+    const mockResponse = {
+      ok: true,
+      headers: new Headers({ 'content-length': '8' }),
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(mockResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    await client.renderStaticMap({
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      zoom: 13,
+      pins: [{ latitude: 47.6062, longitude: -122.3321, label: 'Hotel Lobby 1' }],
+      pinStyle: {
+        labelAnchor: '15 50',
+        labelSize: 12,
+        pinScale: 1.25,
+        pinOpacity: 0.9,
+        labelColor: 'ffffff',
+        pinColor: '#002d62',
+      },
+    });
+
+    const requestUrl = String((global.fetch as any).mock.calls[0][0]);
+    const rawPins = requestUrl.match(/[?&]pins=([^&]+)/)?.[1];
+
+    expect(rawPins).toBeDefined();
+    expect(rawPins).toContain(
+      "default%7Cla15%2050%7Cls12%7Csc1.25%7Cal0.9%7ClcFFFFFF%7Cco002D62%7C%7C'Hotel%20Lobby%201'-122.3321%2047.6062"
+    );
+  });
+
+  it('should return requested and normalized effective pinStyle metadata', async () => {
+    const mockResponse = {
+      ok: true,
+      headers: new Headers({ 'content-length': '8' }),
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(mockResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    const result = await client.renderStaticMap({
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      pins: [{ latitude: 47.6062, longitude: -122.3321, label: 'Label' }],
+      pinStyle: {
+        labelAnchor: ' 15   50 ',
+        labelColor: '#ffffff',
+      },
+    });
+
+    expect(result.data.metadata?.requestedPinStyle).toEqual({
+      labelAnchor: ' 15   50 ',
+      labelColor: '#ffffff',
+    });
+    expect(result.data.metadata?.effectivePinStyle).toEqual({
+      labelAnchor: '15 50',
+      labelColor: 'FFFFFF',
+      labelSize: undefined,
+      pinColor: undefined,
+      pinOpacity: undefined,
+      pinScale: undefined,
+    });
+    expect(result.data.metadata?.warnings?.some((w) => w.includes('pinStyle.labelColor'))).toBe(true);
+  });
+
   it('should preserve existing behavior and metadata for default pinLabelPreset', async () => {
     const mockResponse = {
       ok: true,

@@ -111,19 +111,22 @@ az containerapp revision restart \
 
 ### 5. Static Pin Label High-Contrast Styling (Fallback Mode)
 
-**Issue:** Azure Maps static map rendering does not expose a reliable native control for full pin label contrast styling.
+**Issue:** Azure Maps static map rendering still does not expose full typography/halo controls for pin labels.
 
 **Current Behavior:**
 - `maps_render_static_map` supports `pinLabelPreset` with `default | highContrast`
+- `maps_render_static_map` supports additive `pinStyle` controls for native static modifiers:
+  - `labelAnchor`, `labelSize`, `labelColor`, `pinColor`, `pinScale`, `pinOpacity`
 - `default` preserves existing behavior
 - `highContrast` uses deterministic fallback: normalize whitespace and uppercase label text
 - Labels are normalized before URL encoding for deterministic token formatting (trim whitespace, collapse internal whitespace, replace `|` with `/`, replace `'` with `"`)
-- Normalization/fallback signals are returned in `data.metadata` (`fallbackApplied`, `warnings`, `labelNormalizationApplied`, `labelNormalizationCount`)
+- Normalization/fallback signals are returned in `data.metadata` (`fallbackApplied`, `warnings`, `labelNormalizationApplied`, `labelNormalizationCount`, `requestedPinStyle`, `effectivePinStyle`)
 
-**Impact:** Label readability improves in many scenarios, but this is not equivalent to true visual contrast styling (for example, background halo or text stroke).
+**Impact:** Label readability improves in many scenarios with pin style modifiers, but this is still not equivalent to full visual contrast styling (for example, background halo, text stroke, or full font-family controls).
 
 **Workaround:**
 - Use short, clear labels
+- Use `pinStyle` to apply high-contrast color, size, and opacity combinations
 - Prefer `maps_generate_locked_html` for advanced styling control when presentation quality is critical
 
 **Status:** Documented; full native styling remains dependent on Azure Maps static rendering capabilities

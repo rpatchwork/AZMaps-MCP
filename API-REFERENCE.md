@@ -810,7 +810,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
 
 ## 7. maps_render_static_map
 
-**Purpose:** Generate a static map image (PNG) with optional route overlay and POI markers. Returns base64-encoded image suitable for embedding in documents or displaying to users.
+**Purpose:** Generate a static map image (PNG) with optional route overlay and POI markers. Optional pin style controls can improve label readability by using supported Azure Maps static pushpin modifiers. Returns base64-encoded image suitable for embedding in documents or displaying to users.
 
 **Azure Maps API:** Render API v2024-04-01 (`GET /map/static/json`)
 
@@ -819,7 +819,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
 ```json
 {
   "name": "maps_render_static_map",
-  "description": "Generate a static map image (PNG) with optional route overlay and POI markers. Returns base64-encoded image suitable for embedding in documents or displaying to users. Useful for visualizing itineraries.",
+  "description": "Generate a static map image (PNG) with optional route overlay and POI markers. Optional pinStyle exposes supported Azure Maps static pin modifiers (label anchor/size/color, pin color/scale/opacity). Returns base64-encoded image suitable for embedding in documents or displaying to users. Useful for visualizing itineraries.",
   "inputSchema": {
     "type": "object",
     "properties": {
@@ -856,7 +856,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
       },
       "pins": {
         "type": "array",
-        "description": "Optional array of coordinates for POI markers (e.g., waypoints, hotels)",
+        "description": "Optional array of coordinates for POI markers (e.g., waypoints, hotels) with optional label text",
         "items": {
           "type": "object",
           "properties": {
@@ -865,6 +865,45 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
             "label": {"type": "string", "maxLength": 100}
           },
           "required": ["latitude", "longitude"]
+        }
+      },
+      "pinStyle": {
+        "type": "object",
+        "description": "Optional map-level style modifiers for static pins and labels",
+        "properties": {
+          "labelAnchor": {
+            "type": "string",
+            "description": "Label anchor in \"x y\" format (e.g., \"15 50\")",
+            "pattern": "^\\d+\\s+\\d+$"
+          },
+          "labelSize": {
+            "type": "number",
+            "description": "Label size (8-36)",
+            "minimum": 8,
+            "maximum": 36
+          },
+          "labelColor": {
+            "type": "string",
+            "description": "Label color as 6-digit hex (e.g., \"FFFFFF\" or \"#FFFFFF\")",
+            "pattern": "^#?[0-9a-fA-F]{6}$"
+          },
+          "pinColor": {
+            "type": "string",
+            "description": "Pin color as 6-digit hex (e.g., \"003C62\" or \"#003C62\")",
+            "pattern": "^#?[0-9a-fA-F]{6}$"
+          },
+          "pinScale": {
+            "type": "number",
+            "description": "Pin scale multiplier (0.5-4)",
+            "minimum": 0.5,
+            "maximum": 4
+          },
+          "pinOpacity": {
+            "type": "number",
+            "description": "Pin opacity (0-1)",
+            "minimum": 0,
+            "maximum": 1
+          }
         }
       },
       "pinLabelPreset": {
@@ -921,6 +960,14 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
         {"latitude": 47.6062, "longitude": -122.3321},
         {"latitude": 47.6101, "longitude": -122.3421}
       ],
+      "pinStyle": {
+        "labelAnchor": "15 50",
+        "labelSize": 12,
+        "labelColor": "FFFFFF",
+        "pinColor": "003C62",
+        "pinScale": 1.1,
+        "pinOpacity": 0.9
+      },
       "format": "png"
     }
   },
@@ -938,7 +985,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"success\": true,\n  \"data\": {\n    \"imageBase64\": \"iVBORw0KGgoAAAANSUhEUgAA...(truncated)\",\n    \"contentType\": \"image/png\",\n    \"sizeBytes\": 245678,\n    \"metadata\": {\n      \"requestedPinLabelPreset\": \"highContrast\",\n      \"effectivePinLabelPreset\": \"highContrast\",\n      \"fallbackApplied\": true,\n      \"fallbackStrategy\": \"normalize-whitespace-and-uppercase-label-text\",\n      \"labelNormalizationApplied\": true,\n      \"labelNormalizationCount\": 1,\n      \"labelNormalizationRules\": [\n        \"trim-whitespace\",\n        \"collapse-internal-whitespace\",\n        \"replace-pipe-with-slash\",\n        \"replace-single-quote-with-double-quote\"\n      ],\n      \"warnings\": [\n        \"pinLabelPreset=\\\"highContrast\\\" uses deterministic fallback: label text is normalized and uppercased because Azure Maps static pins do not provide full label contrast styling controls.\",\n        \"One or more pin labels were normalized before URL encoding (trimmed, internal whitespace collapsed, pipes replaced with slashes, and single quotes replaced with double quotes) to keep Azure Maps pin token formatting deterministic.\"\n      ]\n    }\n  }\n}"
+        "text": "{\n  \"success\": true,\n  \"data\": {\n    \"imageBase64\": \"iVBORw0KGgoAAAANSUhEUgAA...(truncated)\",\n    \"contentType\": \"image/png\",\n    \"sizeBytes\": 245678,\n    \"metadata\": {\n      \"requestedPinLabelPreset\": \"highContrast\",\n      \"effectivePinLabelPreset\": \"highContrast\",\n      \"fallbackApplied\": true,\n      \"fallbackStrategy\": \"normalize-whitespace-and-uppercase-label-text\",\n      \"labelNormalizationApplied\": true,\n      \"labelNormalizationCount\": 1,\n      \"labelNormalizationRules\": [\n        \"trim-whitespace\",\n        \"collapse-internal-whitespace\",\n        \"replace-pipe-with-slash\",\n        \"replace-single-quote-with-double-quote\"\n      ],\n      \"requestedPinStyle\": {\n        \"labelAnchor\": \"15 50\",\n        \"labelColor\": \"#ffffff\"\n      },\n      \"effectivePinStyle\": {\n        \"labelAnchor\": \"15 50\",\n        \"labelColor\": \"FFFFFF\"\n      },\n      \"warnings\": [\n        \"pinLabelPreset=\\\"highContrast\\\" uses deterministic fallback: label text is normalized and uppercased because Azure Maps static pins do not provide full label contrast styling controls.\",\n        \"One or more pin labels were normalized before URL encoding (trimmed, internal whitespace collapsed, pipes replaced with slashes, and single quotes replaced with double quotes) to keep Azure Maps pin token formatting deterministic.\",\n        \"pinStyle.labelColor was normalized to uppercase 6-digit hex without # prefix.\"\n      ]\n    }\n  }\n}"
       }
     ],
     "_meta": {
@@ -988,6 +1035,14 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
   - `default`: preserves existing pin label behavior
   - `highContrast`: deterministic fallback for readability (label text normalized and uppercased)
   - Full label contrast styling for static pin labels is not currently exposed by Azure Maps static rendering API
+- **Pin Style Controls (`pinStyle`):**
+  - `labelAnchor`: label anchor offset (`"x y"`, e.g., `"15 50"`)
+  - `labelSize`: label size in the range 8-36
+  - `labelColor`: label text color as 6-digit hex
+  - `pinColor`: pin color as 6-digit hex
+  - `pinScale`: pin scale multiplier (0.5-4)
+  - `pinOpacity`: pin opacity (0-1)
+  - Colors are normalized in metadata (`effectivePinStyle`) for deterministic output transparency.
 - **Pin Label Normalization:** labels are normalized before URL encoding to maintain deterministic pin token parsing. Use `data.metadata.labelNormalizationApplied` and related fields for explicit transparency.
 - **Fallback Transparency:** Check `data.metadata.warnings` and `data.metadata.fallbackApplied` for explicit fallback signaling.
 - **Token Consumption:** Response size varies (typically 200-500KB base64-encoded, ~1500-4000 tokens)

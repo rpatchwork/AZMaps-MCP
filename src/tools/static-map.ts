@@ -10,7 +10,7 @@ import { AzureMapsError, ErrorCode } from '../lib/errors.js';
 export const staticMapTool: Tool = {
   name: 'maps_render_static_map',
   description:
-    'Generate a static map image (PNG) with optional route overlays and optional labeled POI markers. Labels are URL-safe normalized before request encoding (trim, whitespace collapse, pipe replacement, single-quote replacement). Use pinLabelPreset="highContrast" for deterministic readability fallback. Returns base64-encoded image data and metadata that signals applied fallback/normalization behaviors.',
+    'Generate a static map image (PNG) with optional route overlays and optional labeled POI markers. Labels are URL-safe normalized before request encoding (trim, whitespace collapse, pipe replacement, single-quote replacement). Optional pinStyle exposes supported Azure Maps static pin modifiers (label anchor/size/color, pin color/scale/opacity). Use pinLabelPreset="highContrast" for deterministic readability fallback. Returns base64-encoded image data and metadata that signals applied fallback/normalization behaviors.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -50,7 +50,7 @@ export const staticMapTool: Tool = {
       pins: {
         type: 'array',
         description:
-          'Array of POI markers. Optional label text is supported per pin. Labels may be normalized for deterministic static-map token formatting; see response metadata for normalization details.',
+          'Array of map pins. Optional label text is supported per pin. Labels may be normalized for deterministic token formatting; check response metadata for applied normalization details.',
         items: {
           type: 'object',
           properties: {
@@ -59,10 +59,53 @@ export const staticMapTool: Tool = {
             label: {
               type: 'string',
               description:
-                'Optional custom text displayed for this pin. Max 100 characters. To preserve deterministic URL token formatting, labels are normalized before encoding and reflected in response metadata.',
+                'Optional pin label (max 100 chars). Labels are normalized before encoding and reflected in response metadata to keep output deterministic.',
             },
           },
           required: ['latitude', 'longitude'],
+        },
+      },
+      pinStyle: {
+        type: 'object',
+        description:
+          'Optional map-level pin styling modifiers passed to Azure Maps static pins syntax. These controls are additive and do not change existing defaults when omitted.',
+        properties: {
+          labelAnchor: {
+            type: 'string',
+            description:
+              'Label anchor offset in "x y" format (for example "15 50").',
+            pattern: '^\\d+\\s+\\d+$',
+          },
+          labelSize: {
+            type: 'number',
+            description: 'Label size (8-36).',
+            minimum: 8,
+            maximum: 36,
+          },
+          labelColor: {
+            type: 'string',
+            description:
+              'Label text color as 6-digit hex (for example "FFFFFF" or "#FFFFFF").',
+            pattern: '^#?[0-9a-fA-F]{6}$',
+          },
+          pinColor: {
+            type: 'string',
+            description:
+              'Pushpin color as 6-digit hex (for example "002D62" or "#002D62").',
+            pattern: '^#?[0-9a-fA-F]{6}$',
+          },
+          pinScale: {
+            type: 'number',
+            description: 'Pin scale multiplier (0.5-4).',
+            minimum: 0.5,
+            maximum: 4,
+          },
+          pinOpacity: {
+            type: 'number',
+            description: 'Pin opacity (0-1).',
+            minimum: 0,
+            maximum: 1,
+          },
         },
       },
       pinLabelPreset: {

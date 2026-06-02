@@ -308,6 +308,47 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Static Map', () => {
       expect(result.data.metadata?.fallbackApplied).toBe(true);
       expect(result.data.metadata?.warnings?.length ?? 0).toBeGreaterThan(0);
     });
+
+    it('should render labeled pins with explicit pinStyle formatting controls', async () => {
+      const result = await client.renderStaticMap({
+        center: { latitude: 47.6134, longitude: -122.3407 },
+        zoom: 13,
+        width: 800,
+        height: 600,
+        pins: [
+          { latitude: 47.6062, longitude: -122.3321, label: '1 Yellowstone' },
+          { latitude: 47.6205, longitude: -122.3493, label: '2 Old Faithful' },
+        ],
+        pinStyle: {
+          labelAnchor: '15 50',
+          labelSize: 12,
+          labelColor: 'FFFFFF',
+          pinColor: '003C62',
+          pinOpacity: 0.9,
+          pinScale: 1.1,
+        },
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data.imageBase64).toBeTruthy();
+      expect(result.data.sizeBytes).toBeGreaterThan(0);
+      expect(result.data.metadata?.requestedPinStyle).toEqual({
+        labelAnchor: '15 50',
+        labelSize: 12,
+        labelColor: 'FFFFFF',
+        pinColor: '003C62',
+        pinOpacity: 0.9,
+        pinScale: 1.1,
+      });
+      expect(result.data.metadata?.effectivePinStyle).toEqual({
+        labelAnchor: '15 50',
+        labelSize: 12,
+        labelColor: 'FFFFFF',
+        pinColor: '003C62',
+        pinOpacity: 0.9,
+        pinScale: 1.1,
+      });
+    });
   });
 
   describe('Edge Cases: Large Route (Cross-Country)', () => {

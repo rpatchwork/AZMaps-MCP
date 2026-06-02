@@ -233,6 +233,20 @@ export const PinSchema = z.object({
 
 export type Pin = z.infer<typeof PinSchema>;
 
+export const StaticPinStyleSchema = z.object({
+  labelAnchor: z
+    .string()
+    .regex(/^\d+\s+\d+$/, 'labelAnchor must be in "x y" format (e.g., "15 50")')
+    .optional(),
+  labelSize: z.number().min(8).max(36).optional(),
+  labelColor: z.string().regex(/^#?[0-9a-fA-F]{6}$/).optional(),
+  pinColor: z.string().regex(/^#?[0-9a-fA-F]{6}$/).optional(),
+  pinScale: z.number().min(0.5).max(4).optional(),
+  pinOpacity: z.number().min(0).max(1).optional(),
+});
+
+export type StaticPinStyle = z.infer<typeof StaticPinStyleSchema>;
+
 export const StaticMapParamsSchema = z.object({
   center: CoordinatesSchema,
   zoom: z.number().min(0).max(20).default(12),
@@ -240,6 +254,7 @@ export const StaticMapParamsSchema = z.object({
   height: z.number().min(1).max(2048).default(600),
   routeGeometry: z.string().optional(), // Encoded polyline or GeoJSON LineString
   pins: z.array(PinSchema).optional(), // POI markers with optional labels
+  pinStyle: StaticPinStyleSchema.optional(),
   pinLabelPreset: z.enum(['default', 'highContrast']).default('default'),
   format: z.enum(['png']).default('png'),
 });
@@ -261,6 +276,8 @@ export const StaticMapResultSchema = z.object({
         labelNormalizationApplied: z.boolean().optional(),
         labelNormalizationCount: z.number().optional(),
         labelNormalizationRules: z.array(z.string()).optional(),
+        requestedPinStyle: StaticPinStyleSchema.optional(),
+        effectivePinStyle: StaticPinStyleSchema.optional(),
         warnings: z.array(z.string()).optional(),
       })
       .optional(),

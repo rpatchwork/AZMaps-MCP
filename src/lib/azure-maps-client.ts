@@ -14,6 +14,7 @@ import {
   TimezoneResult,
   StaticMapParams,
   StaticMapResult,
+  StaticPinStyle,
   AzureMapsGeocodeResponse,
   AzureMapsBatchGeocodeResponse,
   AzureMapsReverseGeocodeResponse,
@@ -491,6 +492,7 @@ export class AzureMapsClient {
     // ==========================================================================
     
     const requestedPinLabelPreset = params.pinLabelPreset ?? 'default';
+    const requestedPinStyle = params.pinStyle;
     const pinLabelWarnings: string[] = [];
     let normalizedLabelCount = 0;
     const labelNormalizationRules = [
@@ -526,6 +528,74 @@ export class AzureMapsClient {
       );
     }
 
+    const styleNormalizationWarnings: string[] = [];
+    const normalizeHexColor = (
+      value: string,
+      fieldName: 'labelColor' | 'pinColor'
+    ): string => {
+      const normalized = value.replace(/^#/, '').toUpperCase();
+      if (normalized !== value) {
+        styleNormalizationWarnings.push(
+          `pinStyle.${fieldName} was normalized to uppercase 6-digit hex without # prefix.`
+        );
+      }
+      return normalized;
+    };
+
+    const normalizePinStyle = (
+      style: StaticPinStyle | undefined
+    ): StaticPinStyle | undefined => {
+      if (!style) {
+        return undefined;
+      }
+
+      return {
+        labelAnchor: style.labelAnchor
+          ? style.labelAnchor.trim().replace(/\s+/g, ' ')
+          : undefined,
+        labelSize:
+          style.labelSize !== undefined ? Math.round(style.labelSize) : undefined,
+        labelColor:
+          style.labelColor !== undefined
+            ? normalizeHexColor(style.labelColor, 'labelColor')
+            : undefined,
+        pinColor:
+          style.pinColor !== undefined
+            ? normalizeHexColor(style.pinColor, 'pinColor')
+            : undefined,
+        pinScale:
+          style.pinScale !== undefined
+            ? Number(style.pinScale.toFixed(2))
+            : undefined,
+        pinOpacity:
+          style.pinOpacity !== undefined
+            ? Number(style.pinOpacity.toFixed(2))
+            : undefined,
+      };
+    };
+
+    const effectivePinStyle = normalizePinStyle(requestedPinStyle);
+    const pinStyleModifiers: string[] = [];
+
+    if (effectivePinStyle?.labelAnchor) {
+      pinStyleModifiers.push(`la${effectivePinStyle.labelAnchor}`);
+    }
+    if (effectivePinStyle?.labelSize !== undefined) {
+      pinStyleModifiers.push(`ls${effectivePinStyle.labelSize}`);
+    }
+    if (effectivePinStyle?.pinScale !== undefined) {
+      pinStyleModifiers.push(`sc${effectivePinStyle.pinScale}`);
+    }
+    if (effectivePinStyle?.pinOpacity !== undefined) {
+      pinStyleModifiers.push(`al${effectivePinStyle.pinOpacity}`);
+    }
+    if (effectivePinStyle?.labelColor) {
+      pinStyleModifiers.push(`lc${effectivePinStyle.labelColor}`);
+    }
+    if (effectivePinStyle?.pinColor) {
+      pinStyleModifiers.push(`co${effectivePinStyle.pinColor}`);
+    }
+
     // Build pins parameter.
     // Azure Maps static image API requires: default||lon lat|lon lat...
     // Labeled pins require a strict token shape with no space between label and longitude:
@@ -533,6 +603,10 @@ export class AzureMapsClient {
     let pinsParam: string | undefined;
     if (params.pins && params.pins.length > 0) {
       const style = 'default';
+      const stylePrefix =
+        pinStyleModifiers.length > 0
+          ? `${style}|${pinStyleModifiers.join('|')}`
+          : style;
       const pinLocations = params.pins.map((p) => {
         const coordinates = `${p.longitude} ${p.latitude}`;
         if (!p.label) {
@@ -545,13 +619,17 @@ export class AzureMapsClient {
         // Important: do not add a space between closing quote and longitude.
         return `'${adjustedLabel}'${coordinates}`;
       });
-      pinsParam = `${style}||${pinLocations.join('|')}`;
+      pinsParam = `${stylePrefix}||${pinLocations.join('|')}`;
     }
 
     if (normalizedLabelCount > 0) {
       pinLabelWarnings.push(
         'One or more pin labels were normalized before URL encoding (trimmed, internal whitespace collapsed, pipes replaced with slashes, and single quotes replaced with double quotes) to keep Azure Maps pin token formatting deterministic.'
       );
+    }
+
+    if (styleNormalizationWarnings.length > 0) {
+      pinLabelWarnings.push(...styleNormalizationWarnings);
     }
 
     // Build URL with all parameters EXCEPT pins and path (URLSearchParams can't handle space encoding correctly)
@@ -646,6 +724,8 @@ export class AzureMapsClient {
             normalizedLabelCount > 0 ? normalizedLabelCount : undefined,
           labelNormalizationRules:
             normalizedLabelCount > 0 ? labelNormalizationRules : undefined,
+          requestedPinStyle,
+          effectivePinStyle,
           warnings: pinLabelWarnings.length > 0 ? pinLabelWarnings : undefined,
         },
       },
