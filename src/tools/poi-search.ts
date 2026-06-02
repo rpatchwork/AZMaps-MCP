@@ -10,7 +10,7 @@ import { AzureMapsError } from '../lib/errors.js';
 export const poiSearchTool: Tool = {
   name: 'maps_search_nearby',
   description:
-    'Search for Points of Interest (POIs) near a location by category. Returns POI name, category, coordinates, distance from search center, and optional address. Use for finding hotels, restaurants, gas stations, attractions, etc.',
+    'Search nearby points of interest by category around a center point. Returns success/data with POI name, category, coordinates, distanceMeters, and optional address fields.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -29,7 +29,7 @@ export const poiSearchTool: Tool = {
       category: {
         type: 'string',
         description:
-          'POI category to search (e.g., "hotel", "restaurant", "gas station", "airport", "museum", "hospital"). Use general terms for broader results.',
+          'POI category query (e.g., "hotel", "restaurant", "gas station", "airport", "museum", "hospital"). Prefer general terms for higher recall.',
       },
       radius: {
         type: 'number',
@@ -41,7 +41,7 @@ export const poiSearchTool: Tool = {
       maxResults: {
         type: 'number',
         description:
-          'Maximum number of POIs to return (1-100). Default: 10. Keep low to prevent token waste.',
+          'Maximum number of POIs to return (1-100). Default: 10. Keep this low for token-efficient agent responses.',
         minimum: 1,
         maximum: 100,
       },

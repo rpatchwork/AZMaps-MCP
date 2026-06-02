@@ -13,7 +13,7 @@ import { AzureMapsError } from '../lib/errors.js';
 export const geocodeAddressTool: Tool = {
   name: 'maps_search_address',
   description:
-    'Convert an address string to geographic coordinates (geocoding). Returns latitude, longitude, formatted address, and confidence score.',
+    'Forward geocode a single address to coordinates. Returns success/data with latitude, longitude, formattedAddress, and confidence. For deterministic agent flows, keep maxResults=1 unless disambiguation is required.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -25,7 +25,7 @@ export const geocodeAddressTool: Tool = {
       countryFilter: {
         type: 'string',
         description:
-          'ISO 3166-1 alpha-2 country code to filter results (e.g., "US", "CA", "GB"). Optional.',
+          'Optional ISO 3166-1 alpha-2 country code (e.g., "US", "CA", "GB") to reduce ambiguity.',
       },
       maxResults: {
         type: 'number',
@@ -66,14 +66,14 @@ export async function handleGeocodeAddress(
 export const batchGeocodeTool: Tool = {
   name: 'maps_batch_geocode',
   description:
-    'Batch geocode multiple addresses in a single request (up to 100 addresses). Returns an array of results with coordinates, formatted addresses, and confidence scores. More efficient than N sequential geocode calls for multi-stop itineraries.',
+    'Geocode up to 100 addresses in one call. Returns success/data.results plus totalCount, successCount, and failureCount. Partial failures are returned per item instead of failing the whole tool call.',
   inputSchema: {
     type: 'object',
     properties: {
       addresses: {
         type: 'array',
         description:
-          'Array of address strings to geocode (1-100 addresses)',
+          'Array of address strings to geocode (1-100). Preserve input order for reliable index-based correlation in clients.',
         items: {
           type: 'string',
         },

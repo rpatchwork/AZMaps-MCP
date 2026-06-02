@@ -10,7 +10,7 @@ import { AzureMapsError } from '../lib/errors.js';
 export const routeTool: Tool = {
   name: 'maps_calculate_route',
   description:
-    'Calculate driving route with multiple waypoints. Returns distance, duration, and arrival time. Use outputLevel parameter to control response detail: "summary" (distance/duration only), "detailed" (+ leg breakdowns), or "full" (+ turn-by-turn instructions and geometry).',
+    'Calculate a driving route across ordered waypoints. Returns success/data with distance, duration, and arrival fields. Use outputLevel to control payload size: summary, detailed, or full (turn-by-turn + geometry).',
   inputSchema: {
     type: 'object',
     properties: {

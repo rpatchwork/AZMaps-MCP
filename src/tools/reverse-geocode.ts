@@ -14,7 +14,7 @@ import {
 export const reverseGeocodeTool: Tool = {
   name: 'maps_reverse_geocode',
   description:
-    'Convert geographic coordinates to a human-readable address (reverse geocoding). Returns full address and address components (street, city, postal code, country).',
+    'Reverse geocode coordinates to a human-readable address. Returns success/data with formattedAddress and structured components. Out-of-range coordinates return a non-retryable INVALID_COORDINATES error payload.',
   inputSchema: {
     type: 'object',
     properties: {
