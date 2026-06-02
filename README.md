@@ -171,6 +171,26 @@ $meta = $response.result._meta
 
 See [`infra/`](infra/) for Bicep templates and deployment documentation.
 
+### Production Promotion Discipline (Required)
+
+Before promoting a production image, the release flow must prove git provenance and produce release evidence.
+
+1. Ensure release changes are committed.
+2. Push the release branch/commit to `origin`.
+3. Run promotion script: `pwsh -NoProfile -NonInteractive -File .scratch/neo-release-promotion.ps1`.
+4. Preflight gate must pass:
+  - repo is clean, or explicit override policy is set (`NEO_RELEASE_ALLOW_DIRTY=1`),
+  - commit SHA is captured,
+  - commit is reachable from `origin/<current-branch>`.
+5. Promote by commit-linked image tag (`commit-<sha12>`) to immutable digest.
+6. Verify health endpoint and active revision.
+7. Record release evidence artifacts from `.squad/tmp/` in the release notes/decision record.
+
+Artifacts emitted by promotion script:
+- `.squad/tmp/neo-release-promotion-result-<timestamp>.json`
+- `.squad/tmp/neo-release-evidence-<timestamp>.md`
+- `.squad/tmp/neo-release-promotion-result.json` (latest pointer)
+
 ## Testing
 
 **Test Coverage:**

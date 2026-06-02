@@ -224,6 +224,18 @@ curl "https://atlas.microsoft.com/search/address/json?api-version=1.0&subscripti
 3. Tag image: `docker tag azmaps-mcp:v1 azmapsmcp.azurecr.io/azmaps-mcp:latest`
 4. Push to ACR: `docker push azmapsmcp.azurecr.io/azmaps-mcp:latest`
 
+### Production Promotion Guardrails
+Use `.scratch/neo-release-promotion.ps1` for production promotion so provenance checks and evidence capture run consistently.
+
+Required sequence:
+1. Commit release changes.
+2. Push commit to origin.
+3. Execute: `pwsh -NoProfile -NonInteractive -File .scratch/neo-release-promotion.ps1`.
+4. Confirm preflight passed (clean-or-explicit-safe-policy, commit SHA captured, commit reachable on `origin/<branch>`).
+5. Attach generated evidence files under `.squad/tmp/` to release documentation.
+
+If a one-off dirty worktree promotion is intentionally required, set `NEO_RELEASE_ALLOW_DIRTY=1` explicitly before running the script.
+
 ### Container Deployment (Future)
 Container Apps deployment is in progress. See [`../archive/deploy-3-container-apps-FAILED/`](../archive/deploy-3-container-apps-FAILED/) for WIP.
 

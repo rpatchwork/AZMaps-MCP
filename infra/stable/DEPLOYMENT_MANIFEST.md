@@ -16,6 +16,30 @@
 
 ---
 
+## Required Release Promotion Sequence
+
+Production promotion is blocked unless release provenance is verifiable.
+
+1. Commit release changes locally.
+2. Push commit to `origin` on the active branch.
+3. Run `.scratch/neo-release-promotion.ps1`.
+4. Script preflight must pass:
+  - clean git worktree, or explicit one-off override via `NEO_RELEASE_ALLOW_DIRTY=1`,
+  - captured full commit SHA and branch,
+  - commit reachable on `origin/<branch>` after `git fetch`.
+5. Build/pull commit-linked image tag `commit-<sha12>`.
+6. Deploy immutable digest to Container App.
+7. Verify `/healthz` on active FQDN.
+8. Attach generated evidence artifacts to release notes or decision record.
+
+Required evidence artifacts (generated in `.squad/tmp/`):
+- `neo-release-promotion-result-<timestamp>.json`
+- `neo-release-evidence-<timestamp>.md`
+
+The script also updates `neo-release-promotion-result.json` as the latest pointer for automation.
+
+---
+
 ## Infrastructure Details
 
 ### Azure Container Registry

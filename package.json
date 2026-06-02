@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
+    "release:promote": "pwsh -NoProfile -NonInteractive -File .scratch/neo-release-promotion.ps1",
     "check:deployment-manifest": "node scripts/check-deployment-manifest-status.mjs",
     "check:deployment-manifest:escalate": "node scripts/check-deployment-manifest-status.mjs --escalate",
     "test": "vitest",
