@@ -8,6 +8,7 @@ import { config } from 'dotenv';
 import express from 'express';
 import { AzureMapsClient } from './lib/azure-maps-client.js';
 import {
+  createServiceResponseMetadataFromEnv,
   formatToolResultText,
   isZodValidationError,
   validateToolCallParams,
@@ -47,31 +48,11 @@ const AZURE_MAPS_ENDPOINT =
 const AZURE_MAPS_API_KEY = process.env.AZURE_MAPS_API_KEY;
 const LOG_LEVEL = process.env.LOG_LEVEL || 'info';
 const SERVICE_VERSION = process.env.SERVICE_VERSION || '1.0.0';
-const BUILD_COMMIT =
-  process.env.BUILD_COMMIT ||
-  process.env.GIT_COMMIT ||
-  process.env.COMMIT_SHA ||
-  'unknown';
-const BUILD_IMAGE_DIGEST = process.env.IMAGE_DIGEST || process.env.BUILD_DIGEST;
+const SERVICE_RESPONSE_METADATA: ServiceResponseMetadata =
+  createServiceResponseMetadataFromEnv(process.env, SERVICE_VERSION);
 
 function createServiceResponseMetadata(): ServiceResponseMetadata {
-  const identifier = BUILD_IMAGE_DIGEST || BUILD_COMMIT || 'unknown';
-  const identifierSource = BUILD_IMAGE_DIGEST
-    ? 'imageDigest'
-    : BUILD_COMMIT !== 'unknown'
-      ? 'commit'
-      : 'unknown';
-
-  return {
-    version: SERVICE_VERSION,
-    build: {
-      identifier,
-      identifierSource,
-      commit: BUILD_COMMIT !== 'unknown' ? BUILD_COMMIT : undefined,
-      imageDigest: BUILD_IMAGE_DIGEST,
-    },
-    source: 'jsonrpc-result',
-  };
+  return SERVICE_RESPONSE_METADATA;
 }
 
 // Validation
@@ -491,6 +472,9 @@ app.post('/message', async (req, res) => {
 async function main() {
   console.log('[SERVER] Starting AZMaps MCP Server...');
   console.log(`[SERVER] Log level: ${LOG_LEVEL}`);
+  console.log(
+    `[SERVER] Build identifier: ${SERVICE_RESPONSE_METADATA.build.identifier} (${SERVICE_RESPONSE_METADATA.build.identifierSource})`
+  );
   console.log(`[SERVER] Registered tools: ${TOOLS.length}`);
   TOOLS.forEach((tool) => {
     console.log(`  - ${tool.name}`);

@@ -138,14 +138,15 @@ az containerapp revision restart \
 
 **Current Behavior:**
 - `result._meta.version` is always provided.
-- `result._meta.build.identifier` prefers image digest and falls back to commit when digest is unavailable.
+- `result._meta.build.identifier` prefers image digest, then commit, then runtime revision context (`runtime:<revision-or-hostname>`), then `unknown`.
 - `result._meta.build.identifierSource` is `imageDigest`, `commit`, or `unknown`.
 
-**Impact:** In local/dev runs without build metadata env vars, identifier source may be `unknown`.
+**Impact:** In local/dev runs without build metadata env vars, identifier source may be `unknown`; however identifier may still include runtime context.
 
 **Workaround:** Set one of the following in runtime environment:
-- `IMAGE_DIGEST` or `BUILD_DIGEST` (preferred)
-- `BUILD_COMMIT`, `GIT_COMMIT`, or `COMMIT_SHA`
+- `IMAGE_DIGEST`, `BUILD_DIGEST`, `CONTAINER_IMAGE_DIGEST`, or `OCI_IMAGE_DIGEST` (preferred)
+- `BUILD_COMMIT`, `GIT_COMMIT`, `COMMIT_SHA`, `SOURCE_COMMIT`, `BUILD_SOURCEVERSION`, or `GITHUB_SHA`
+- `CONTAINER_IMAGE` or `AZURE_CONTAINER_APP_IMAGE` with an embedded `@sha256:...` digest
 
 **Status:** Documented behavior; production deployments should always set at least commit metadata.
 

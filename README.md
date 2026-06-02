@@ -1,7 +1,7 @@
 # AZMaps-MCP
 
 [![Status](https://img.shields.io/badge/status-v1.0%20operational-brightgreen)](https://github.com/rpatchwork/AZMaps-MCP)
-[![Tools](https://img.shields.io/badge/tools-7%20primitives-blue)](#features)
+[![Tools](https://img.shields.io/badge/tools-8%20primitives-blue)](#features)
 [![Deployment](https://img.shields.io/badge/deployment-Azure%20Container%20Apps-0078D4)](#deployment)
 
 Model Context Protocol (MCP) server exposing Azure Maps geospatial APIs to AI agents. Provides 8 production-ready primitives for geocoding, routing, POI search, timezone lookup, and map visualization.
@@ -22,6 +22,40 @@ AZMaps-MCP exposes 8 geospatial tools via JSON-RPC 2.0:
 8. **`maps_generate_locked_html`** — Generate locked HTML maps for large route overlays
 
 All tools return structured JSON responses with standardized error handling.
+
+## MCP Client Usage Model
+
+This server uses MCP JSON-RPC over HTTP.
+
+- Discover tools with `tools/list`.
+- Invoke tools with `tools/call`.
+- Parse tool output from `result.content[0].text`.
+
+Most tools return JSON text in the following shape:
+
+```json
+{
+  "success": true,
+  "data": {}
+}
+```
+
+On tool-level failures, the text payload uses:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "...",
+    "retryable": false
+  }
+}
+```
+
+Special case:
+
+- `maps_generate_locked_html` returns raw HTML text (not JSON) in `result.content[0].text`.
 
 ## Quick Start
 
@@ -67,10 +101,60 @@ curl -X POST https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerap
 Every successful JSON-RPC `result` now includes additive metadata at `result._meta` so clients can identify the exact production build during normal tool usage.
 
 - `result._meta.version`: semantic service version (example: `1.0.0`)
-- `result._meta.build.identifier`: immutable build identifier (preferred image digest, otherwise commit)
+- `result._meta.build.identifier`: immutable build identifier (preferred image digest, otherwise commit, otherwise runtime revision fallback)
 - `result._meta.build.identifierSource`: `imageDigest`, `commit`, or `unknown`
 
 This metadata is included on `initialize`, `tools/list`, and `tools/call` responses without changing existing `content` payload contracts.
+
+Fallback behavior for `identifierSource: unknown`:
+- If digest and commit env values are unavailable, the server sets `build.identifier` to `runtime:<revision-or-hostname>` when runtime revision context exists.
+- If no runtime context exists, `build.identifier` is `unknown`.
+
+### MCP Client Example: Read `result._meta` on `tools/call`
+
+TypeScript (agent or coplay client):
+
+```ts
+type ToolCallResponse = {
+  result?: {
+    content?: Array<{ type: string; text: string }>;
+    _meta?: {
+      version?: string;
+      build?: {
+        identifier?: string;
+        identifierSource?: 'imageDigest' | 'commit' | 'unknown';
+        commit?: string;
+        imageDigest?: string;
+      };
+    };
+  };
+};
+
+function extractBuildMetadata(response: ToolCallResponse) {
+  const meta = response.result?._meta;
+  return {
+    version: meta?.version ?? 'unknown',
+    identifier: meta?.build?.identifier ?? 'unknown',
+    identifierSource: meta?.build?.identifierSource ?? 'unknown',
+    commit: meta?.build?.commit,
+    imageDigest: meta?.build?.imageDigest,
+  };
+}
+```
+
+PowerShell (sample triage script):
+
+```powershell
+$response = Invoke-RestMethod -Method Post -Uri "$BaseUrl/message" -ContentType 'application/json' -Body $body
+$meta = $response.result._meta
+[pscustomobject]@{
+  Version          = $meta.version
+  BuildIdentifier  = $meta.build.identifier
+  IdentifierSource = $meta.build.identifierSource
+  Commit           = $meta.build.commit
+  ImageDigest      = $meta.build.imageDigest
+}
+```
 
 ## Deployment
 
@@ -134,7 +218,7 @@ AZMaps-MCP/
 │   │   ├── azure-maps-client.ts  # Azure Maps REST API client
 │   │   ├── types.ts           # TypeScript type definitions
 │   │   └── errors.ts          # Standardized error handling
-│   └── tools/                 # 7 MCP tool implementations
+│   └── tools/                 # 8 MCP tool implementations
 ├── tests/
 │   ├── unit/                  # 87 unit tests
 │   ├── integration/           # 73 integration tests

@@ -58,10 +58,49 @@ To discover all available tools, send a `tools/list` request:
 All successful `result` objects include additive metadata at `result._meta`:
 
 - `result._meta.version`: semantic service version
-- `result._meta.build.identifier`: immutable build identifier (image digest preferred, commit fallback)
+- `result._meta.build.identifier`: immutable build identifier (image digest preferred, commit fallback, runtime fallback when commit/digest are unavailable)
 - `result._meta.build.identifierSource`: `imageDigest`, `commit`, or `unknown`
 
 This metadata is included on `initialize`, `tools/list`, and `tools/call` without changing existing `result.content` payload format.
+
+When `identifierSource` is `unknown`, clients should still capture `build.identifier`. The server uses `runtime:<revision-or-hostname>` when deployment/runtime revision context is available; otherwise it returns `unknown`.
+
+### MCP Client Extraction Example (`tools/call`)
+
+TypeScript:
+
+```ts
+const response = await fetch(`${baseUrl}/message`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    jsonrpc: '2.0',
+    id: 42,
+    method: 'tools/call',
+    params: {
+      name: 'maps_search_address',
+      arguments: { address: '1 Microsoft Way, Redmond, WA' },
+    },
+  }),
+}).then((r) => r.json());
+
+const meta = response.result?._meta;
+const buildId = meta?.build?.identifier ?? 'unknown';
+const buildSource = meta?.build?.identifierSource ?? 'unknown';
+```
+
+PowerShell:
+
+```powershell
+$resp = Invoke-RestMethod -Method Post -Uri "$BaseUrl/message" -ContentType 'application/json' -Body $body
+$buildIdentifier = $resp.result._meta.build.identifier
+$buildSource = $resp.result._meta.build.identifierSource
+```
+
+Client parsing note:
+
+- For most tools, `result.content[0].text` is JSON text containing `{ success, data }` or `{ success, error }`.
+- `maps_generate_locked_html` is the exception and returns raw HTML text in `result.content[0].text`.
 
 ---
 
@@ -1256,6 +1295,7 @@ console.log('Geocode result:', geocodeResult);
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0.0 | 2026-05-24 | Initial release - 7 tools (geocoding, POI search, routing, timezone, static maps) |
+| 1.0.1 | 2026-06-02 | Added `maps_generate_locked_html` and clarified client parsing for JSON tool payloads vs raw HTML payloads. |
 
 ---
 
