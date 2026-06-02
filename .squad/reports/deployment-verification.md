@@ -221,3 +221,332 @@ Command intents captured from run output:
 
 - Overall status: **GO**
 - Reason: All required live endpoint checks passed, including labeled-pin static-map variants (numeric, text, routeGeometry, mixed) and additional maps tool validation.
+
+## 6) RS-003 Deployment Parity Recheck (2026-06-01)
+
+- Requested by: `rpatchwork`
+- Owner: Neo (Cloud Engineer)
+- Verification date: `2026-06-01`
+- Endpoint under test:
+  - `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`
+
+### Scope Executed
+
+1. `GET /healthz` parity check on active endpoint.
+2. `POST /message` MCP parity checks:
+   - `tools/list`
+   - `tools/call maps_render_static_map` with labeled pins + `routeGeometry`
+   - `tools/call maps_get_timezone`
+3. Azure control-plane supplemental evidence attempt for active revision/image.
+
+### Data-Plane Evidence (Authoritative)
+
+- Health check:
+  - `HEALTH_STATUS=200`
+  - `HEALTH_SERVICE=azmaps-mcp-server`
+  - `HEALTH_VERSION=1.0.0`
+  - Health payload timestamp: `2026-06-01T16:38:05.043Z`
+
+- MCP `tools/list`:
+  - `TOOLS_LIST_OK=True`
+  - `TOOLS_COUNT=8`
+
+- MCP `maps_render_static_map` (labeled pins + `routeGeometry`):
+  - `STATIC_SUCCESS=True`
+  - `STATIC_SIZEBYTES=44725`
+  - `STATIC_CONTENTTYPE=image/png`
+  - Labels included in request: `1`, `ScottsBluff`, `Hotel & Spa #2`
+
+- MCP `maps_get_timezone` (Seattle coordinates):
+  - `TZ_SUCCESS=True`
+  - `TZ_ID=America/Los_Angeles`
+  - `TZ_UTC_OFFSET=-08:00`
+
+### Control-Plane Supplemental Evidence Attempt
+
+Result: **LIMITED (not available in current Azure CLI context)**
+
+Observed constraints during command run:
+
+1. Expected prior subscription not present in current authenticated tenant context:
+   - Attempted: `az account set --subscription a235bb1a-6ca9-4949-91f0-c82ac40a4576`
+   - Result: `The subscription ... doesn't exist in cloud 'AzureCloud'.`
+2. Default current subscription (`68f38c96-cab3-4da0-bae6-2f20dac91888`) lacks required Container Apps provider registration for revision queries:
+   - Result: `Subscription ... is not registered for the Microsoft.App resource provider.`
+3. Resource-group lookup from current context failed:
+   - `ResourceGroupNotFound: rg-azmaps-mcp-dev`
+
+Given these control-plane constraints, active revision/image were not reliably queryable from this execution context.
+
+### RS-003 Parity Verdict (2026-06-01)
+
+- Data-plane parity (`/healthz`, `tools/list`, labeled-pin + `routeGeometry`, timezone): **PASS**
+- Control-plane supplemental parity (active revision/image capture): **LIMITED BY AUTH/SUBSCRIPTION CONTEXT**
+- Overall RS-003 mission outcome for this run: **PASS WITH DOCUMENTED CONTROL-PLANE LIMITATION**
+
+## 7) Production Release Promotion (2026-06-01)
+
+- Requested by: `rpatchwork`
+- Owner: Neo (Cloud Engineer)
+- Authoritative subscription: `ME-MngEnvMCAP156778-rypatch-1` (`a235bb1a-6ca9-4949-91f0-c82ac40a4576`)
+- Target resource group: `rg-azmaps-mcp-dev`
+- Target Container App: `ca-azmaps-mcp-dev`
+
+### Release Artifact Decision
+
+- Current release branch: `release/candidate-20260601`
+- Current release commit: `3732b6a51dbb22a7d9b6417c80cfc45fbcbdad3b`
+- Artifact selected for production release: `azmapsmcp.azurecr.io/azmaps-mcp:commit-3732b6a51dbb`
+- Why this artifact: current release `HEAD` is not deploy-equivalent to the older `619c4ec11226` candidate. Diff inspection showed deployable/runtime changes under `src/` and related release-surface files, so the older immutable digest was not sufficient for this release step.
+
+### Immutable Artifact Resolution
+
+- Commit-linked tag: `azmapsmcp.azurecr.io/azmaps-mcp:commit-3732b6a51dbb`
+- Resolved digest: `sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08`
+- Immutable image reference: `azmapsmcp.azurecr.io/azmaps-mcp@sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08`
+- Build/push required during successful promotion run: **NO**
+  - The commit-tagged image already existed in ACR and the run resolved the digest directly.
+
+### Container App Promotion Result
+
+- Deploy executed: **YES**
+- Prior live template image at promotion time: changed from a non-target digest to the target immutable digest above.
+- Post-promotion validation rerun: **NO-OP** (`deployExecuted=false`), proving the app was already pinned to the intended digest after the update.
+
+### Current Live State Proof
+
+- Active revision: `ca-azmaps-mcp-dev--0000009`
+- Latest ready revision: `ca-azmaps-mcp-dev--0000009`
+- Container App provisioning state: `Succeeded`
+- Container App running status: `Running`
+- Revision provisioning state: `Provisioned`
+- Revision health state: `Healthy`
+- App FQDN: `ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`
+- Revision FQDN: `ca-azmaps-mcp-dev--0000009.graysand-f7f65db5.eastus.azurecontainerapps.io`
+- Health endpoint: `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io/healthz`
+- Health result: `status=healthy`, `service=azmaps-mcp-server`, `version=1.0.0`
+
+### Required Output Snapshot
+
+- Deploy executed this release step: **YES**
+- Live image ref: `azmapsmcp.azurecr.io/azmaps-mcp@sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08`
+- Live revision: `ca-azmaps-mcp-dev--0000009`
+- Healthy public endpoint: `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`
+- Blocker: **NONE**
+
+## 8) Post-Release Runtime Parity Confirmation (2026-06-01)
+
+- Requested by: `rpatchwork`
+- Verification owner: Tank
+- Deploy handoff source: `.squad/decisions/inbox/neo-production-release-deploy-2026-06-01.md`
+- Runtime parity artifact source: `.squad/decisions/inbox/tank-production-parity-post-release-2026-06-01.md`
+
+### Runtime Under Verification
+
+- Live endpoint: `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`
+- Active revision: `ca-azmaps-mcp-dev--0000009`
+- Live digest: `sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08`
+
+### Parity Results
+
+- `GET /healthz`: **PASS** (`status=healthy`, `service=azmaps-mcp-server`, `version=1.0.0`)
+- `POST /message` `tools/list`: **PASS** (`toolCount=8`)
+- `POST /message` `maps_render_static_map` with labeled pins + `routeGeometry`: **PASS** (`success=true`, `contentType=image/png`, `sizeBytes=44725`)
+- `POST /message` `maps_get_timezone`: **PASS** (`timezoneId=America/Los_Angeles`, `utcOffset=-08:00`, `dstActive=true`)
+
+### Final Deployment-Cycle Outcome
+
+- Immutable promotion status: **COMPLETE**
+- Live runtime parity status: **PASS**
+- Remaining release blocker: **NONE**
+- Mission outcome for the 2026-06-01 release-completion cycle: **DEPLOYED AND VERIFIED**
+
+## 9) Current HEAD Production Release + Versioning Evidence (2026-06-01)
+
+- Requested by: `rpatchwork`
+- Operator: Neo (Cloud Engineer)
+- Release branch: `release/candidate-20260601`
+- Release commit: `b159bd3c9e46129565e94f73e9f6941f26ce77c9`
+
+### Release Provenance
+
+- Branch traceability push: `origin/release/candidate-20260601` updated to current `HEAD`.
+- Commit-linked artifact tag: `azmapsmcp.azurecr.io/azmaps-mcp:commit-b159bd3c9e46`
+- Immutable digest: `sha256:9e06c8c36faa2b47d2022d307b159c9a3234075a6c67127c1669de230894df99`
+- Immutable image reference: `azmapsmcp.azurecr.io/azmaps-mcp@sha256:9e06c8c36faa2b47d2022d307b159c9a3234075a6c67127c1669de230894df99`
+
+### Promotion Result
+
+- First promotion run: **MUTATION EXECUTED**
+  - `buildRequired=true`
+  - `deployExecuted=true`
+  - Previous live image: `azmapsmcp.azurecr.io/azmaps-mcp@sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08`
+- Idempotence rerun: **NO MUTATION REQUIRED**
+  - `buildRequired=false`
+  - `deployExecuted=false`
+  - `previousImage` equals target immutable digest image
+
+### Live Runtime State After Promotion
+
+- Container App: `ca-azmaps-mcp-dev`
+- Resource Group: `rg-azmaps-mcp-dev`
+- Active/latest revision: `ca-azmaps-mcp-dev--0000010`
+- Latest ready revision: `ca-azmaps-mcp-dev--0000010`
+- Revision health: `Healthy`
+- App provisioning/running: `Succeeded` / `Running`
+
+### Post-Deploy Essentials Validation
+
+- `GET /healthz`: **PASS**
+  - `status=healthy`
+  - `service=azmaps-mcp-server`
+  - `version=1.0.0`
+  - `build.identifier=unknown`, `build.identifierSource=unknown`
+- `POST /message` `tools/list`: **PASS**
+  - `result._meta.version=1.0.0`
+  - `result._meta.build.identifier=unknown`
+  - `result._meta.build.identifierSource=unknown`
+  - `result._meta.source=jsonrpc-result`
+- `POST /message` `tools/call` (`maps_get_timezone`): **PASS**
+  - `result._meta.version=1.0.0`
+  - `result._meta.build.identifier=unknown`
+  - `result._meta.build.identifierSource=unknown`
+  - `result._meta.source=jsonrpc-result`
+
+### Outcome Snapshot
+
+- Current `HEAD` released: **YES**
+- Live digest parity with current `HEAD` artifact: **YES**
+- Client-visible version metadata exposure (`result._meta`): **YES**
+
+## 10) Corrective Promotion After NO-GO Drift (2026-06-02)
+
+- Requested by: `rpatchwork`
+- Operator: Neo (Cloud Engineer)
+- Trigger: Morpheus and Tank recorded **NO-GO** due release drift. Production was not running the intended release branch content even though `pinStyle` exposure existed on `release/candidate-20260601`.
+
+### Corrective Promotion Intent
+
+- Promote the exact `release/candidate-20260601` `HEAD` commit with deterministic provenance.
+- Avoid stale image-lineage reuse by forcing a fresh build from an isolated worktree at the exact source commit.
+- Deploy only by immutable digest.
+
+### Source Provenance
+
+- Source branch: `release/candidate-20260601`
+- Source ref used for build: `release/candidate-20260601`
+- Source commit (full): `6c6611d4a815e634f0e5b27860f4ace8178f026b`
+- Source commit (short): `6c6611d4a815`
+- Commit reachable on origin: **YES** (`origin/release/candidate-20260601`)
+- Commit URL: `https://github.com/rpatchwork/AZMaps-MCP/commit/6c6611d4a815e634f0e5b27860f4ace8178f026b`
+
+### Fresh Build Evidence
+
+- Corrective tag: `azmapsmcp.azurecr.io/azmaps-mcp:commit-6c6611d4a815-20260602-150252`
+- Fresh build forced: **YES**
+- Build context method: detached git worktree at exact commit `6c6611d4a815e634f0e5b27860f4ace8178f026b`, then local `npm ci` + `npm run build` before `az acr build`
+- Immutable digest: `sha256:23b5c272416f5fa74d6704e8dbbee428ceb39b0d294a9b493434fe3bb6a61704`
+- Immutable image reference deployed: `azmapsmcp.azurecr.io/azmaps-mcp@sha256:23b5c272416f5fa74d6704e8dbbee428ceb39b0d294a9b493434fe3bb6a61704`
+- Previous live image before corrective promotion: `azmapsmcp.azurecr.io/azmaps-mcp@sha256:4d5728ee267d9aab07126675685fdccc52fe4e292d5c471e2bdc05ff8d304130`
+
+### Corrective Deployment Result
+
+- Deploy executed: **YES**
+- Container App: `ca-azmaps-mcp-dev`
+- Active/latest revision after settle: `ca-azmaps-mcp-dev--0000012`
+- Latest ready revision after settle: `ca-azmaps-mcp-dev--0000012`
+- Active image on template: `azmapsmcp.azurecr.io/azmaps-mcp@sha256:23b5c272416f5fa74d6704e8dbbee428ceb39b0d294a9b493434fe3bb6a61704`
+- Revision active: **YES**
+- Revision provisioning state: `Provisioned`
+- Revision health state: `Healthy`
+- App provisioning state: `Succeeded`
+- App running status: `Running`
+
+### Health Evidence
+
+- Endpoint: `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`
+- Health endpoint: `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io/healthz`
+- `GET /healthz`: `status=healthy`, `service=azmaps-mcp-server`, `version=1.0.0`
+
+### Live MCP Contract Recheck
+
+- `POST /message` `tools/list`: **PASS**
+- `maps_render_static_map` found: **YES**
+- `inputSchema.properties.pinStyle` present: **YES**
+- Live build identifier: `runtime:ca-azmaps-mcp-dev--0000012`
+- Live build identifier source: `unknown`
+- Live description confirms native pin-style discoverability guidance is present alongside readability fallback guidance.
+
+### Corrective Promotion Artifacts
+
+- Promotion result JSON: `.squad/tmp/neo-release-promotion-result-20260602-150252.json`
+- Promotion evidence note: `.squad/tmp/neo-release-evidence-20260602-150252.md`
+
+### Handoff
+
+- Tank must re-run live MCP parity on the active endpoint, starting with `tools/list` for `maps_render_static_map`.
+- Required recheck: confirm `inputSchema.properties.pinStyle` is present and client-discoverable on production after this corrective promotion.
+- Build identifier is currently concrete commit/digest for clients: **NO (currently `unknown`)**
+- Release blocker: **NONE for deployment/parity**
+
+## 10) Production Promotion Run (2026-06-02)
+
+- Requested by: `rpatchwork`
+- Operator: Neo (Cloud Engineer)
+- Process path used: `.scratch/neo-release-promotion.ps1` (preflight + provenance + digest deploy)
+- Release branch: `release/candidate-20260601`
+
+### Preflight + Provenance Gate Outcome
+
+- Initial scripted run blocker: **FAIL (dirty worktree policy)**
+  - Error: `Preflight failed: repository has uncommitted or untracked changes.`
+  - Minimum unblock: use explicit one-off policy override `NEO_RELEASE_ALLOW_DIRTY=1` or commit/stash local changes.
+- Second scripted run blocker: **FAIL (origin reachability)**
+  - Error: `Preflight failed: commit 6c6611d4a815e634f0e5b27860f4ace8178f026b is not reachable on 'origin/release/candidate-20260601'.`
+  - Minimum unblock applied: `git push origin release/candidate-20260601`.
+- Final preflight result: **PASS**
+  - `commitReachableOnOrigin=true`
+  - Commit URL: `https://github.com/rpatchwork/AZMaps-MCP/commit/6c6611d4a815e634f0e5b27860f4ace8178f026b`
+
+### Build/Tag/Digest Resolution
+
+- Source commit: `6c6611d4a815e634f0e5b27860f4ace8178f026b`
+- Commit tag: `azmapsmcp.azurecr.io/azmaps-mcp:commit-6c6611d4a815`
+- First run `buildRequired`: **true**
+- Resolved digest: `sha256:4d5728ee267d9aab07126675685fdccc52fe4e292d5c471e2bdc05ff8d304130`
+- Immutable image deployed: `azmapsmcp.azurecr.io/azmaps-mcp@sha256:4d5728ee267d9aab07126675685fdccc52fe4e292d5c471e2bdc05ff8d304130`
+
+### Deployment Result (First Successful Run)
+
+- Previous image: `azmapsmcp.azurecr.io/azmaps-mcp@sha256:9e06c8c36faa2b47d2022d307b159c9a3234075a6c67127c1669de230894df99`
+- `deployExecuted`: **true**
+- Latest revision after update: `ca-azmaps-mcp-dev--0000011`
+- Latest ready revision at script completion: `ca-azmaps-mcp-dev--0000010`
+- App provisioning/running: `Succeeded` / `Running`
+- Health endpoint: `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io/healthz`
+- Health result: `status=healthy`, `service=azmaps-mcp-server`, `version=1.0.0`
+
+### Idempotence Proof Run (Required)
+
+- Immediate rerun via same script timestamped `2026-06-02T14:51:29Z`
+- `buildRequired`: **false**
+- `previousImage` equals target digest image
+- `deployExecuted`: **false**
+- Latest revision: `ca-azmaps-mcp-dev--0000011`
+- Latest ready revision: `ca-azmaps-mcp-dev--0000011`
+- Revision health: `Healthy`
+
+### Evidence Artifacts
+
+- JSON result (mutation run): `.squad/tmp/neo-release-promotion-result-20260602-145030.json`
+- Evidence markdown (mutation run): `.squad/tmp/neo-release-evidence-20260602-145030.md`
+- JSON result (idempotence run): `.squad/tmp/neo-release-promotion-result-20260602-145155.json`
+- Evidence markdown (idempotence run): `.squad/tmp/neo-release-evidence-20260602-145155.md`
+
+### Outcome Snapshot
+
+- Deploy executed for this promotion cycle: **YES**
+- Target digest: `sha256:4d5728ee267d9aab07126675685fdccc52fe4e292d5c471e2bdc05ff8d304130`
+- Active revision: `ca-azmaps-mcp-dev--0000011`
+- Idempotent no-op proof: **YES**
+- Remaining blocker: **NONE**

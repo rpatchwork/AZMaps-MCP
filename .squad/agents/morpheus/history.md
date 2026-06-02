@@ -6,6 +6,28 @@
 
 ## Learnings
 
+### 2026-06-01: Final Production Release Verdict Refreshed to GO
+
+**Status:** ✅ Complete  
+**Scope:** Same-day reconciliation after successful production deploy and post-release parity evidence
+
+**Decision update:**
+- Earlier same-day production `NO-GO` was correct for the blocked deploy checkpoint.
+- That checkpoint was later superseded by Neo's successful immutable promotion and Tank's post-release runtime parity pass.
+- Final production release action state for the completed cycle: **GO / COMPLETE**.
+
+**Why the verdict changed:**
+1. Azure control-plane access was restored in the authoritative subscription.
+2. The intended immutable digest was promoted to the live Container App.
+3. Tank verified the required live runtime surface on the promoted revision.
+
+**Cross-agent evidence used:**
+- `.squad/decisions/inbox/neo-production-release-deploy-2026-06-01.md`
+- `.squad/decisions/inbox/tank-production-parity-post-release-2026-06-01.md`
+
+**Logging consequence:**
+- Final release state is recorded in `.squad/decisions.md` and the squad release reports so later readers do not stop at the intermediate blocked verdict.
+
 ### 2026-05-22: HTTP Transport Architecture Decision — V1.0 Scope Clarification
 
 **Context:** WI-002 blocked due to MCP server using stdio transport (CLI-only) instead of HTTP transport (network-accessible). Trinity identified issue: Container Apps deployment expects HTTP ingress on port 3000, but server uses StdioServerTransport (STDIN/STDOUT communication). rpatchwork asked: "Is adding HTTP transport a simple config fix or will it create complexity?"
@@ -1507,3 +1529,36 @@ When evaluating fixes:
 - Neo's Deployment: .squad/orchestration-log/2026-05-22T15-10-neo-wi002.md
 - Original Decision: .squad/decisions/inbox/morpheus-transport-decision.md
 - Merged Decision: .squad/decisions/decisions.md (HTTP Transport section)
+
+---
+
+### 2026-06-01: Versioning + Pin-Format Increment Release Authority
+
+**Status:** ✅ Complete
+**Scope:** Additive production increment governance after earlier release-completion cycle
+
+**Authority context:**
+1. Approved cycle plan requiring additive-only change, deterministic gates, and immutable production promotion.
+2. Accepted cycle evidence chain from Trinity (implementation), Tank (gate PASS), and Neo (digest promotion + parity PASS).
+3. Maintained GO/COMPLETE release state for this increment with explicit non-blocking note on runtime build identifier source currently `unknown`.
+
+### 2026-06-02: Sprint Wakeup Cross-Agent Context
+
+**Status:** Logged by Scribe
+
+**Context captured for Morpheus authority lane:**
+1. Sprint 002 kickoff approved with six hardening gates (`S2-G1`..`S2-G6`) and owner alignment by expertise.
+2. Neo's commit-discipline enforcement reduces provenance drift risk before future production promotions.
+3. Niobe's additive pin-style option set is accepted as the readability contract expansion path for static maps.
+4. Trinity's runtime metadata hardening is accepted as backward-compatible client-surface reliability work.
+5. Tank's Copilot enablement audit is accepted as contract-quality governance for tools/docs/config parity.
+
+### 2026-06-02: Corrective Promotion Cross-Agent Context
+
+**Status:** Logged by Scribe
+
+**Context captured for Morpheus authority lane:**
+1. The earlier June 2 NO-GO diagnosis is now preserved as root-cause evidence for stale-runtime drift rather than as the final release verdict.
+2. Neo's corrective promotion moved production to exact release HEAD `6c6611d4a815e634f0e5b27860f4ace8178f026b` on revision `ca-azmaps-mcp-dev--0000012`.
+3. Tank's final independent parity sign-off returned GO with `pinStyle` discoverability restored on the live MCP contract.
+4. Final authoritative production state for this correction cycle is GO/COMPLETE with only non-blocking identifier-source hardening remaining.

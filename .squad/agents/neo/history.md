@@ -8,6 +8,22 @@
 
 ---
 
+### 2026-06-01: Production Release Promotion Completed
+**Status:** ✅ Complete  
+**Scope:** Same-day release-completion cycle after Azure access restoration
+
+**What changed:**
+- Restored authoritative Azure subscription context for `rg-azmaps-mcp-dev`.
+- Promoted release branch `release/candidate-20260601` at commit `3732b6a51dbb22a7d9b6417c80cfc45fbcbdad3b`.
+- Resolved and pinned immutable digest `sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08`.
+- Verified live revision `ca-azmaps-mcp-dev--0000009` in healthy state.
+
+**Cross-agent handoff:**
+- Handed promoted revision and digest to Tank for post-release runtime parity.
+- Earlier same-day blocked deploy note remains valid as pre-unblock evidence only.
+
+---
+
 ## Key Infrastructure Patterns Summary
 
 ### 2026-05-21: V1 Infrastructure Build & Deployment
@@ -743,3 +759,42 @@ When Bicep deployment fails with "unrecognized template parameter":
 - Orchestration Log: '.squad/orchestration-log/2026-05-22T15-10-neo-wi002.md'
 - Trinity's Implementation: '.squad/orchestration-log/2026-05-22T15-00-trinity-wi002.md'
 - Decision: '.squad/decisions/decisions.md' (HTTP Transport section)
+
+---
+
+### 2026-06-01: Versioning + Pin-Format Increment Promotion
+**Status:** ✅ Complete
+**Scope:** Additive production increment after cycle gate rerun PASS
+
+**Promotion details:**
+- Source HEAD: `b159bd3c9e46129565e94f73e9f6941f26ce77c9`
+- Immutable digest promoted: `sha256:9e06c8c36faa2b47d2022d307b159c9a3234075a6c67127c1669de230894df99`
+- Active revision after deploy: `ca-azmaps-mcp-dev--0000010`
+
+**Parity outcome:**
+- `/healthz`, `tools/list`, and representative `tools/call` probes PASS.
+- Handoff to Morpheus release authority remains GO.
+
+**Known non-blocking follow-up:**
+- Runtime build identifier surface is present but currently reports `unknown` source/value.
+
+### 2026-06-02: Sprint Wakeup Cross-Agent Context
+
+**Status:** Logged by Scribe
+
+**Context captured for Neo execution lane:**
+1. Commit-discipline policy is now explicit for release promotion (origin reachability + preflight provenance gates).
+2. Promotion evidence output requirements were ratified for timestamped JSON/markdown artifacts in `.squad/tmp/`.
+3. Sprint 002 gate alignment confirms Neo ownership in provenance continuity (`S2-G1`) and shared version-provenance delivery (`S2-G5`).
+4. Cross-agent dependency: Trinity metadata hardening and Tank deterministic audits remain upstream confidence inputs for future promotions.
+
+### 2026-06-02: Corrective Promotion Cycle
+
+**Status:** ✅ Complete
+**Scope:** Corrective immutable production promotion after Morpheus/Tank NO-GO drift findings
+
+**Corrective outcome:**
+1. Built from exact release HEAD `6c6611d4a815e634f0e5b27860f4ace8178f026b` using detached-worktree release context.
+2. Promoted immutable digest `sha256:23b5c272416f5fa74d6704e8dbbee428ceb39b0d294a9b493434fe3bb6a61704` to active revision `ca-azmaps-mcp-dev--0000012`.
+3. Restored live `pinStyle` discovery on `tools/list` and surfaced runtime build identifier `runtime:ca-azmaps-mcp-dev--0000012`.
+4. Handed corrected runtime to Tank, who closed parity as GO.

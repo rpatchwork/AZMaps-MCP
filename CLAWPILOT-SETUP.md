@@ -6,7 +6,7 @@ This guide explains how to connect your Clawpilot agent to the AZMaps-MCP servic
 
 ✅ **Operational**  
 🌐 **Endpoint:** `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`  
-🔧 **Tools:** 7 available (geocoding, routing, POI search, timezone, static maps)  
+🔧 **Tools:** 8 available (geocoding, routing, POI search, timezone, static maps, locked HTML maps)  
 📋 **Protocol:** MCP JSON-RPC 2.0 over HTTP (with full handshake support)  
 🔐 **Authentication:** None required (server-side API key handling)
 
@@ -81,7 +81,7 @@ Run the included test script to verify all tools work:
 ```
 
 This will test:
-- ✅ Tool discovery (lists all 7 tools)
+- ✅ Tool discovery (lists all 8 tools)
 - ✅ Geocoding (Microsoft campus address)
 - ✅ Routing (Space Needle → Pike Place Market)
 - ✅ Timezone lookup (Seattle coordinates)
@@ -98,7 +98,8 @@ This will test:
 | **maps_search_nearby** | Find nearby POIs | "coffee shop" near coordinates |
 | **maps_calculate_route** | Multi-waypoint routing | [start, waypoint1, end] |
 | **maps_get_timezone** | Timezone info for coordinates | 47.6205, -122.3493 |
-| **maps_render_static_map** | Generate static map image | Center, zoom, markers, paths |
+| **maps_render_static_map** | Generate static map image | center, zoom, pins, routeGeometry |
+| **maps_generate_locked_html** | Generate locked HTML map for large routes | title, routeCoordinates, markers |
 
 ---
 
@@ -138,6 +139,17 @@ Responses follow MCP content format:
   }
 }
 ```
+
+### Client Parsing Rules
+
+- Parse `result.content[0].text` for tool output.
+- For most tools, `text` contains JSON with `success` and either `data` or `error`.
+- For `maps_generate_locked_html`, `text` is full HTML and should be handled as an HTML artifact, not JSON.
+
+### Tool Selection Guidance For Agents
+
+- Use `maps_render_static_map` for normal static imagery and moderate overlays.
+- Use `maps_generate_locked_html` for large/complex routes (especially 100+ waypoints) or when static-map overlay/token limits are a risk.
 
 ---
 

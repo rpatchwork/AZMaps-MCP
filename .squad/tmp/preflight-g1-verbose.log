@@ -1,0 +1,66 @@
+
+ RUN  v4.1.7 C:/temp/AZMaps-MCP
+
+stdout | tests/integration/static-map.test.ts
+Γ£à Azure Maps API key detected
+
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Happy Path: Basic Map Generation > should generate map centered on Seattle
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Happy Path: Basic Map Generation > should generate map centered on Paris
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Happy Path: Map with Route Overlay > should generate map with route line
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Happy Path: Map with POI Pins > should generate map with multiple POI pins
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Happy Path: Map with POI Pins > should handle 50+ POI pins
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle simple numeric label
+[Azure Maps] Response content-length: 371244
+
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle simple numeric label
+[Azure Maps] Actual buffer size: [33m371244[39m
+
+ Γ£ô tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle simple numeric label 550ms
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle label with spaces
+[Azure Maps] Response content-length: 361716
+
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle label with spaces
+[Azure Maps] Actual buffer size: [33m361716[39m
+
+ Γ£ô tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle label with spaces 506ms
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle label with special characters
+[Azure Maps] Response content-length: 361348
+
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle label with special characters
+[Azure Maps] Actual buffer size: [33m361348[39m
+
+ Γ£ô tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle label with special characters 275ms
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle mixed labeled and unlabeled pins
+[Azure Maps] Response content-length: 361482
+
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle mixed labeled and unlabeled pins
+[Azure Maps] Actual buffer size: [33m361482[39m
+
+ Γ£ô tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should handle mixed labeled and unlabeled pins 245ms
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should render routeGeometry with numeric, text, and punctuation labels
+[Azure Maps] Response content-length: 44725
+
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should render routeGeometry with numeric, text, and punctuation labels
+[Azure Maps] Actual buffer size: [33m44725[39m
+
+ Γ£ô tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should render routeGeometry with numeric, text, and punctuation labels 136ms
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should render routeGeometry with mixed labeled and unlabeled pins
+[Azure Maps] Response content-length: 44495
+
+stdout | tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should render routeGeometry with mixed labeled and unlabeled pins
+[Azure Maps] Actual buffer size: [33m44495[39m
+
+ Γ£ô tests/integration/static-map.test.ts > Integration: Static Map > Labeled Pins: URL Encoding Edge Cases > should render routeGeometry with mixed labeled and unlabeled pins 146ms
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Edge Cases: Large Route (Cross-Country) > should reject cross-country route overlay when geometry exceeds URL limit
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Format Options > should generate PNG format
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Format Options > should reject JPEG format with INVALID_INPUT guidance
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Size Validation > should respect custom width and height
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Size Validation > should handle maximum size (2048x2048)
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Performance: Latency Requirements > should complete map generation within 3000ms (p95 target)
+ Γåô tests/integration/static-map.test.ts > Integration: Static Map > Visual Regression: Baseline Comparison > should generate consistent map for Seattle baseline
+
+ Test Files  1 passed (1)
+      Tests  6 passed | 12 skipped (18)
+   Start at  09:56:27
+   Duration  2.61s (transform 117ms, setup 62ms, import 101ms, tests 1.86s, environment 0ms)
+

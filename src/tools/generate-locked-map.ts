@@ -10,7 +10,7 @@ import { AzureMapsError } from '../lib/errors.js';
 export const generateLockedMapTool: Tool = {
   name: 'maps_generate_locked_html',
   description:
-    '✅ PREFERRED FOR LARGE ROUTES (100+ waypoints) — Generate a self-contained, locked (non-interactive) HTML map file with route visualization and labeled markers. This tool BYPASSES URL length limits that cause maps_render_static_map to fail on complex routes. Returns complete HTML with embedded Azure Maps SDK, transparent compact info panel (top-right), and customizable point labels. The HTML is self-contained with no external API calls after initial load. Perfect for multi-stop trip planning, complex itineraries, documentation, and route visualization with hundreds of waypoints.',
+    'Generate a locked (non-interactive) HTML map document for large/complex routes that may exceed maps_render_static_map overlay limits. Returns HTML text in result.content[0].text. The generated HTML loads Azure Maps Web SDK assets and initial map tiles when opened.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -20,7 +20,7 @@ export const generateLockedMapTool: Tool = {
       },
       routeCoordinates: {
         type: 'array',
-        description: 'Array of route waypoints in order [lat, lon] format',
+        description: 'Ordered route waypoints in [latitude, longitude] format (2-1000 points).',
         items: {
           type: 'array',
           items: { type: 'number' },
@@ -31,7 +31,7 @@ export const generateLockedMapTool: Tool = {
       },
       markers: {
         type: 'array',
-        description: 'Array of labeled markers/stops along the route',
+        description: 'Array of labeled stops rendered as map markers (1-500).',
         items: {
           type: 'object',
           properties: {
@@ -39,7 +39,7 @@ export const generateLockedMapTool: Tool = {
             longitude: { type: 'number', minimum: -180, maximum: 180 },
             label: {
               type: 'string',
-              description: 'Custom label for this point (e.g., "Omaha Start", "Portland Stop", "Hotel Name")',
+              description: 'Required marker label (for example, "Start", "Stop 2", "Hotel").',
             },
           },
           required: ['latitude', 'longitude', 'label'],
@@ -68,7 +68,7 @@ export const generateLockedMapTool: Tool = {
       },
       apiKey: {
         type: 'string',
-        description: 'Azure Maps subscription key (if not provided, uses server default)',
+        description: 'Optional Azure Maps subscription key override. If omitted, server-side AZURE_MAPS_API_KEY is embedded.',
       },
     },
     required: ['title', 'routeCoordinates', 'markers'],

@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
+    "release:promote": "pwsh -NoProfile -NonInteractive -File .scratch/neo-release-promotion.ps1",
+    "release:promote:help": "pwsh -NoProfile -NonInteractive -Command \"Write-Host 'release:promote requires: open release PR for current branch, PR head SHA == local HEAD, and PASS evidence markers in .squad/reports/release-readiness.md plus .squad/reports/deployment-verification.md'\"",
     "check:deployment-manifest": "node scripts/check-deployment-manifest-status.mjs",
     "check:deployment-manifest:escalate": "node scripts/check-deployment-manifest-status.mjs --escalate",
     "test": "vitest",

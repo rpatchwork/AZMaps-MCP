@@ -1,0 +1,47 @@
+{
+  "commit": "b159bd3c9e46129565e94f73e9f6941f26ce77c9",
+  "appImage": "azmapsmcp.azurecr.io/azmaps-mcp@sha256:9e06c8c36faa2b47d2022d307b159c9a3234075a6c67127c1669de230894df99",
+  "latestRevisionName": "ca-azmaps-mcp-dev--0000010",
+  "latestReadyRevisionName": "ca-azmaps-mcp-dev--0000010",
+  "appProvisioningState": "Succeeded",
+  "appRunningStatus": "Running",
+  "revision": {
+    "active": true,
+    "createdTime": "2026-06-01T17:16:33-05:00",
+    "healthState": "Healthy",
+    "image": "azmapsmcp.azurecr.io/azmaps-mcp@sha256:9e06c8c36faa2b47d2022d307b159c9a3234075a6c67127c1669de230894df99",
+    "name": "ca-azmaps-mcp-dev--0000010",
+    "provisioningState": "Provisioned"
+  },
+  "health": {
+    "status": "healthy",
+    "timestamp": "2026-06-01T22:17:22.81Z",
+    "service": "azmaps-mcp-server",
+    "version": "1.0.0",
+    "build": {
+      "identifier": "unknown",
+      "identifierSource": "unknown"
+    }
+  },
+  "toolsListHasMeta": true,
+  "toolsListMeta": {
+    "version": "1.0.0",
+    "build": {
+      "identifier": "unknown",
+      "identifierSource": "unknown"
+    },
+    "source": "jsonrpc-result"
+  },
+  "toolsCallHasMeta": true,
+  "toolsCallMeta": {
+    "version": "1.0.0",
+    "build": {
+      "identifier": "unknown",
+      "identifierSource": "unknown"
+    },
+    "source": "jsonrpc-result"
+  },
+  "timezoneCallSuccess": true,
+  "timezoneId": null,
+  "timezoneUtcOffset": null
+}

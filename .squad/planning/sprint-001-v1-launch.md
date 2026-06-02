@@ -1,5 +1,15 @@
 # Sprint 001 — V1 Launch (REFOCUSED)
 
+## Transition Note (2026-06-02)
+
+Sprint 001 release objectives are complete and this plan is now historical for active execution.
+
+Active next-sprint execution is tracked in:
+- `.squad/planning/sprint-002-release-hardening-and-client-trust.md`
+- `.squad/reports/sprint-002-kickoff-2026-06-02.md`
+
+All new owner routing and acceptance-gate tracking should be recorded under Sprint 002 artifacts.
+
 **Sprint Duration:** 2026-05-22 to 2026-06-05 (2 weeks)  
 **Sprint Goal:** Deploy operational MCP service that other agents can discover and call  
 **Created:** 2026-05-22  
@@ -47,12 +57,50 @@
 
 ## Sprint Backlog (REFOCUSED)
 
+### Capability-Gap Execution (Niobe inbox, 2026-05-31)
+
+**Source:** `.squad/decisions/inbox/niobe-static-pin-readability-capability-gap-2026-05-31.md`  
+**Execution Mode:** Active backlog with ranked order and explicit ownership
+
+| Rank | Gap / Work Item | Status | Owner | Immediate Next Action |
+|------|------------------|--------|-------|------------------------|
+| 1 | Static pin label readability preset contract (`pinLabelPreset`: `default`, `highContrast`) for `maps_render_static_map` | 🟡 In Progress | Trinity (MCP Specialist) | Add Option A contract draft to `API-REFERENCE.md` and open PR-ready diff for review by 2026-05-31 EOD. |
+| 2 | Readability behavior + fallback documentation (when full styling is not backend-enforceable) | 🟠 Planned (Next) | Scribe + Morpheus | Update `README.md` and `LIMITATIONS.md` immediately after Rank 1 schema wording is approved. |
+| 3 | High-contrast viability benchmark spike (default vs highContrast across terrain/water/urban/roads) | 🟠 Planned | Tank (Testing) + Trinity | Prepare benchmark fixture set and scoring rubric; execute after Rank 1 contract merge. |
+
+**Active Top Gap:** Rank 1 is the active execution item for this sprint. Owner is Trinity; Morpheus is accountable for contract sign-off and release gate alignment.
+
+#### G3-Discovered Contract/Capability Gaps (Full-Suite Gate Failure, 18 test failures)
+
+**Source:** Full-suite gate G3 failure analysis (2026-05-31)  
+**Intent:** Track newly discovered contract/behavior mismatches without interrupting active RS-004/RS-002 execution flow.
+
+| Priority | Gap / Work Item | Status | Owner | Immediate Next Action |
+|----------|------------------|--------|-------|------------------------|
+| P0 | Static map JPEG format mismatch (`maps_render_static_map` currently rejects `jpeg`) | 🟢 DONE (SUBSET GO) | Trinity (MCP Specialist) | Preserve queue-advance evidence trail and verify behavior remains stable during full-suite G3 closure. |
+| P0 | Reverse geocode invalid-coordinate error-code mapping mismatch | 🟢 DONE (SUBSET GO) | Trinity (MCP Specialist) + Tank (Testing) | Keep subset GO evidence linked in release readiness; advance queue to next G3 item. |
+| P0 | Route impossible-path error mapping mismatch | 🟢 DONE (SUBSET GO) | Trinity (MCP Specialist) + Tank (Testing) | Keep GO evidence linked in release readiness and preserve queue-advance trace for audit continuity. |
+| P1 | Integration geocode expectations mismatch (country/localization/Unicode query behavior) | 🟢 DONE (SUBSET GO) | Tank (Testing) + Trinity (MCP Specialist) | Keep reconciliation evidence linked in release readiness; no further queue action pending full-suite verification. |
+| P1 | Reverse geocode localization + polar/date-line/ocean expectation mismatch | 🟢 DONE (SUBSET GO) | Tank (Testing) + Trinity (MCP Specialist) | Preserve gate artifact trace; remaining release work is outside this item. |
+| P1 | POI sparse-area no-results handling expectation mismatch | 🟢 DONE (SUBSET GO) | Tank (Testing) | Preserve canonical gate artifact link; remaining release work is outside this item. |
+| P2 | Performance benchmark concurrent geocode fixture instability | 🟢 DONE | Tank (Testing) | Preserve fallback-authoritative evidence; remaining release work is outside this item. |
+| P2 | Timezone `utcOffset` formatting mismatch (missing/incorrect `+` sign behavior) | 🟢 DONE (SUBSET GO) | Trinity (MCP Specialist) + Tank (Testing) | Terminal planned G3 item complete; await full-suite blocker fix verification only. |
+
+**Chosen Top Remediation Item (ACTIVE):** None; planned G3 backlog is reconciled.  
+**Reason:** All planned G3 categories are now closed in queue order, including the final static-map oversized-route blocker that was reconciled before the latest full-suite PASS.
+
+**Execution Guardrail (Plan-Driven):** Keep exactly one G3 item in `ACTIVE`; do not advance to `NEXT` until a timestamped gate result is posted to both `.squad/work-routing/handoffs.log` and `.squad/reports/release-readiness.md`.
+
+**Status Note (2026-05-31):** G3 queue closure is complete. Latest full-suite evidence is PASS (`FULL_SUITE_EXIT=0`).
+
 ### RS-001: Release Provenance Gate
 
 **Priority:** P0 (RELEASE SAFETY)  
 **Assignee:** Morpheus (Lead) + Scribe (evidence)  
 **Estimate:** 2 hours  
-**Status:** 🔴 Not Started
+**Status:** 🟢 Completed
+
+**Status Note (2026-05-31):** Release provenance is fully reconciled in `.squad/reports/release-readiness.md`: branch `fix/static-pin-label-stability-gates`, candidate commit `619c4ec1122601784f750ca24a33dfaf5ec84c50`, immutable deployment digest, full-suite command evidence, and PR links for candidate provenance are now recorded with lead sign-off.
 
 **Objective:**  
 Prevent ambiguous releases by requiring traceable provenance before any client-facing retest request.
@@ -74,7 +122,11 @@ Prevent ambiguous releases by requiring traceable provenance before any client-f
 **Priority:** P0 (STOP BASIC GATING FAILURES)  
 **Assignee:** Tank (Testing)  
 **Estimate:** 3 hours  
-**Status:** 🔴 Not Started
+**Status:** 🟢 Completed (2026-06-01 refresh checkpoint reconciled)
+
+**Status Note (2026-05-31):** `.squad/reports/release-readiness.md` now records the final RS-002 evidence snapshot as PASS: live labeled-pin retest GO in `.squad/reports/deployment-verification.md`, final oversized-route blocker reconciliation in `.squad/decisions/inbox/trinity-final-suite-blocker-fix-2026-05-31.md`, and latest full-suite evidence with `FULL_SUITE_EXIT=0`.
+
+**Status Note (2026-06-01):** Tank posted refreshed RS-002 evidence with G1/G2/G3 PASS and exit `0` across all required deterministic gates in `.squad/decisions/inbox/tank-rs002-refresh-2026-06-01.md`; release-gate condition is satisfied.
 
 **Objective:**  
 Block client retests when deterministic local/CI gates fail.
@@ -96,9 +148,11 @@ Block client retests when deterministic local/CI gates fail.
 **Priority:** P0 (NO UNVERIFIED RETESTS)  
 **Assignee:** Neo (Infrastructure) + Trinity (MCP validation)  
 **Estimate:** 3 hours  
-**Status:** 🟢 Completed (immutable deployment verified; live retest decision = GO)
+**Status:** 🟢 Completed (2026-06-01 parity checkpoint reconciled)
 
 **Status Note (2026-05-31):** Final outcome is GO after immutable deployment and live retest pass on `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io` (`/healthz`, `tools/list`, labeled-pin `maps_render_static_map` variants including `routeGeometry`, and `maps_get_timezone` passed). Audit trail retained: an earlier same-day retest snapshot was NO-GO before immutable redeploy and fix verification. Evidence: `.squad/reports/deployment-verification.md`.
+
+**Status Note (2026-06-01):** Neo posted same-candidate RS-003 parity refresh evidence in `.squad/decisions/inbox/neo-rs003-parity-2026-06-01.md` with required data-plane checks passing (`/healthz`, `tools/list`, labeled-pin + `routeGeometry`, `maps_get_timezone`). Control-plane visibility limitation is documented as non-blocking for release reconciliation.
 
 **Objective:**  
 Ensure deployed environment is verified before requesting client retest.
@@ -112,6 +166,55 @@ Ensure deployed environment is verified before requesting client retest.
 - [ ] Active revision, image digest, and endpoint are documented.
 - [ ] Smoke checks all pass against deployed endpoint.
 - [ ] Deployment verification report is linked from `.squad/reports/release-readiness.md` before client retest is requested.
+
+---
+
+### RS-004: Static Pin Label Readability Controls
+
+**Priority:** P1 (CLIENT READABILITY)  
+**Assignee:** Trinity (MCP Specialist) + Morpheus (Lead)  
+**Estimate:** 4 hours  
+**Status:** 🟡 In Progress (fallback contract shipped; benchmark follow-up remains)
+
+**Execution Note (2026-05-31):** The fallback readability contract shipped as `pinLabelPreset` (`default` | `highContrast`) with matching docs and test coverage. Remaining follow-up is the benchmark/expansion track for readability quality beyond the current deterministic fallback.
+
+**Objective:**  
+Define and ship an explicit static pin label readability contract for `maps_render_static_map`, including style/high-contrast options, before expanding Static Pins usage.
+
+**Action Steps:**
+- [ ] Add MCP request contract options for labeled pin readability in `API-REFERENCE.md` (either explicit style fields or a documented high-contrast preset).
+- [ ] Document default behavior and fallback strategy in `README.md` and `LIMITATIONS.md` when full style controls are not supplied.
+- [ ] Add/extend tests covering readability-related request shapes (full labels + high-contrast style/preset) in static map integration/unit suites.
+- [ ] Link tester validation evidence from `tester-feedback/2026-05-31-static-map-label-readability-feedback.md` in `.squad/reports/release-readiness.md`.
+
+**Done Criteria:**
+- [ ] Client-facing docs clearly describe supported label readability controls or high-contrast preset behavior.
+- [ ] Static map tests pass for labeled-pin request paths that use the documented readability contract.
+- [ ] Release-readiness report includes explicit sign-off that Static Pins were discussed and enabled with readability controls.
+
+---
+
+### RS-005: Exposed Capability Completeness Review Gate
+
+**Priority:** P0 (CLIENT CAPABILITY COVERAGE)  
+**Assignee:** Morpheus (Lead) + Scribe (evidence) + Trinity (MCP validation)  
+**Estimate:** 3 hours  
+**Status:** 🟢 Completed
+
+**Status Note (2026-05-31):** `.squad/reports/release-readiness.md` now includes the required `Exposed Capability Completeness` checklist and explicit PASS sign-off. `src/server.ts` exposes 8 tools and `API-REFERENCE.md` now publishes all 8, including `maps_generate_locked_html`, so the prior documentation drift is closed.
+
+**Objective:**  
+Prevent release drift by requiring a capability-completeness review across all exposed MCP tools from the client perspective.
+
+**Action Steps:**
+- [ ] Add an `Exposed Capability Completeness` checklist section to `.squad/reports/release-readiness.md` covering each exposed tool and its client-visible options.
+- [ ] For each tool, map contract coverage to one proof item (test case, example request/response, or verified limitation note).
+- [ ] Require explicit gate result (`PASS`/`FAIL`) and owner sign-off before requesting client retest.
+
+**Done Criteria:**
+- [ ] Every exposed tool is listed with a completeness status and supporting evidence link.
+- [ ] Any uncovered client-visible capability is tracked as a backlog item with owner/priority before release sign-off.
+- [ ] Client retest is blocked when completeness gate result is `FAIL`.
 
 ---
 

@@ -3,13 +3,13 @@
 **Version:** 1.0.0  
 **Protocol:** JSON-RPC 2.0 over HTTP  
 **Base URL:** `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`  
-**Last Updated:** 2026-05-24
+**Last Updated:** 2026-06-01
 
 ---
 
 ## Overview
 
-This document provides a complete reference for all 7 MCP tools in the Azure Maps MCP Server. Each tool follows the Model Context Protocol (MCP) specification and wraps Azure Maps Gen2 REST APIs.
+This document provides a complete reference for all 8 MCP tools in the Azure Maps MCP Server. Each tool follows the Model Context Protocol (MCP) specification and wraps Azure Maps Gen2 REST APIs or Azure Maps Web SDK rendering.
 
 ### Tool Discovery
 
@@ -37,11 +37,70 @@ To discover all available tools, send a `tools/list` request:
       {"name": "maps_search_nearby", "description": "...", "inputSchema": {...}},
       {"name": "maps_calculate_route", "description": "...", "inputSchema": {...}},
       {"name": "maps_get_timezone", "description": "...", "inputSchema": {...}},
-      {"name": "maps_render_static_map", "description": "...", "inputSchema": {...}}
-    ]
+      {"name": "maps_render_static_map", "description": "...", "inputSchema": {...}},
+      {"name": "maps_generate_locked_html", "description": "...", "inputSchema": {...}}
+    ],
+    "_meta": {
+      "version": "1.0.0",
+      "build": {
+        "identifier": "sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08",
+        "identifierSource": "imageDigest",
+        "imageDigest": "sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08"
+      },
+      "source": "jsonrpc-result"
+    }
   }
 }
 ```
+
+### Client Build Metadata (All Successful JSON-RPC Results)
+
+All successful `result` objects include additive metadata at `result._meta`:
+
+- `result._meta.version`: semantic service version
+- `result._meta.build.identifier`: immutable build identifier (image digest preferred, commit fallback, runtime fallback when commit/digest are unavailable)
+- `result._meta.build.identifierSource`: `imageDigest`, `commit`, or `unknown`
+
+This metadata is included on `initialize`, `tools/list`, and `tools/call` without changing existing `result.content` payload format.
+
+When `identifierSource` is `unknown`, clients should still capture `build.identifier`. The server uses `runtime:<revision-or-hostname>` when deployment/runtime revision context is available; otherwise it returns `unknown`.
+
+### MCP Client Extraction Example (`tools/call`)
+
+TypeScript:
+
+```ts
+const response = await fetch(`${baseUrl}/message`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    jsonrpc: '2.0',
+    id: 42,
+    method: 'tools/call',
+    params: {
+      name: 'maps_search_address',
+      arguments: { address: '1 Microsoft Way, Redmond, WA' },
+    },
+  }),
+}).then((r) => r.json());
+
+const meta = response.result?._meta;
+const buildId = meta?.build?.identifier ?? 'unknown';
+const buildSource = meta?.build?.identifierSource ?? 'unknown';
+```
+
+PowerShell:
+
+```powershell
+$resp = Invoke-RestMethod -Method Post -Uri "$BaseUrl/message" -ContentType 'application/json' -Body $body
+$buildIdentifier = $resp.result._meta.build.identifier
+$buildSource = $resp.result._meta.build.identifierSource
+```
+
+Client parsing note:
+
+- For most tools, `result.content[0].text` is JSON text containing `{ success, data }` or `{ success, error }`.
+- `maps_generate_locked_html` is the exception and returns raw HTML text in `result.content[0].text`.
 
 ---
 
@@ -109,7 +168,16 @@ To discover all available tools, send a `tools/list` request:
         "type": "text",
         "text": "{\n  \"success\": true,\n  \"data\": {\n    \"coordinates\": {\n      \"latitude\": 47.641879,\n      \"longitude\": -122.1264715\n    },\n    \"formattedAddress\": \"1 Microsoft Way, Redmond, WA 98052, United States\",\n    \"confidence\": \"High\"\n  }\n}"
       }
-    ]
+    ],
+    "_meta": {
+      "version": "1.0.0",
+      "build": {
+        "identifier": "3732b6a51dbb22a7d9b6417c80cfc45fbcbdad3b",
+        "identifierSource": "commit",
+        "commit": "3732b6a51dbb22a7d9b6417c80cfc45fbcbdad3b"
+      },
+      "source": "jsonrpc-result"
+    }
   }
 }
 ```
@@ -464,7 +532,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
   - Rural: 10000-25000m (6-15 miles)
 - **Max Results:** Keep `maxResults` low (5-10) to avoid token waste. POIs are returned sorted by distance.
 - **Distance Units:** All distances in meters. Divide by 1609.34 for miles, or 1000 for kilometers.
-- **Sparse Areas:** Rural/remote areas may return 0 results. Increase `radius` or try broader categories.
+- **Sparse Areas:** Rural/remote areas may produce `POI_NO_RESULTS` when no matches are found. Increase `radius` or try broader categories.
 
 ---
 
@@ -727,7 +795,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
 ### Usage Notes
 
 - **Timezone ID:** IANA timezone identifier (e.g., "America/Los_Angeles", "Europe/London", "Asia/Tokyo")
-- **UTC Offset:** Current UTC offset in hours (e.g., "-08:00", "+05:30")
+- **UTC Offset:** Current UTC offset in canonical `±HH:MM` format (e.g., "-08:00", "+05:30", "+00:00"). Positive and zero offsets always include `+`.
 - **DST Status:**
   - `dstActive: true` - Currently in Daylight Saving Time
   - `dstActive: false` - Currently in Standard Time
@@ -742,7 +810,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
 
 ## 7. maps_render_static_map
 
-**Purpose:** Generate a static map image (PNG/JPEG) with optional route overlay and POI markers. Returns base64-encoded image suitable for embedding in documents or displaying to users.
+**Purpose:** Generate a static map image (PNG) with optional route overlay and POI markers. Optional pin style controls can improve label readability by using supported Azure Maps static pushpin modifiers. Returns base64-encoded image suitable for embedding in documents or displaying to users.
 
 **Azure Maps API:** Render API v2024-04-01 (`GET /map/static/json`)
 
@@ -751,7 +819,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
 ```json
 {
   "name": "maps_render_static_map",
-  "description": "Generate a static map image (PNG/JPEG) with optional route overlay and POI markers. Returns base64-encoded image suitable for embedding in documents or displaying to users. Useful for visualizing itineraries.",
+  "description": "Generate a static map image (PNG) with optional route overlay and POI markers. Optional pinStyle exposes supported Azure Maps static pin modifiers (label anchor/size/color, pin color/scale/opacity). Returns base64-encoded image suitable for embedding in documents or displaying to users. Useful for visualizing itineraries.",
   "inputSchema": {
     "type": "object",
     "properties": {
@@ -788,20 +856,65 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
       },
       "pins": {
         "type": "array",
-        "description": "Optional array of coordinates for POI markers (e.g., waypoints, hotels)",
+        "description": "Optional array of coordinates for POI markers (e.g., waypoints, hotels) with optional label text",
         "items": {
           "type": "object",
           "properties": {
             "latitude": {"type": "number", "minimum": -90, "maximum": 90},
-            "longitude": {"type": "number", "minimum": -180, "maximum": 180}
+            "longitude": {"type": "number", "minimum": -180, "maximum": 180},
+            "label": {"type": "string", "maxLength": 100}
           },
           "required": ["latitude", "longitude"]
         }
       },
+      "pinStyle": {
+        "type": "object",
+        "description": "Optional map-level style modifiers for static pins and labels",
+        "properties": {
+          "labelAnchor": {
+            "type": "string",
+            "description": "Label anchor in \"x y\" format (e.g., \"15 50\")",
+            "pattern": "^\\d+\\s+\\d+$"
+          },
+          "labelSize": {
+            "type": "number",
+            "description": "Label size (8-36)",
+            "minimum": 8,
+            "maximum": 36
+          },
+          "labelColor": {
+            "type": "string",
+            "description": "Label color as 6-digit hex (e.g., \"FFFFFF\" or \"#FFFFFF\")",
+            "pattern": "^#?[0-9a-fA-F]{6}$"
+          },
+          "pinColor": {
+            "type": "string",
+            "description": "Pin color as 6-digit hex (e.g., \"003C62\" or \"#003C62\")",
+            "pattern": "^#?[0-9a-fA-F]{6}$"
+          },
+          "pinScale": {
+            "type": "number",
+            "description": "Pin scale multiplier (0.5-4)",
+            "minimum": 0.5,
+            "maximum": 4
+          },
+          "pinOpacity": {
+            "type": "number",
+            "description": "Pin opacity (0-1)",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      },
+      "pinLabelPreset": {
+        "type": "string",
+        "description": "Map-level readability preset for pin labels. Default: \"default\". \"highContrast\" applies deterministic fallback when full static label contrast styling is unavailable.",
+        "enum": ["default", "highContrast"]
+      },
       "format": {
         "type": "string",
-        "description": "Image format. Default: \"png\"",
-        "enum": ["png", "jpeg"]
+        "description": "Image format. Only \"png\" is supported. Requests using \"jpeg\" return INVALID_INPUT. Default: \"png\"",
+        "enum": ["png"]
       }
     },
     "required": ["center"]
@@ -847,6 +960,14 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
         {"latitude": 47.6062, "longitude": -122.3321},
         {"latitude": 47.6101, "longitude": -122.3421}
       ],
+      "pinStyle": {
+        "labelAnchor": "15 50",
+        "labelSize": 12,
+        "labelColor": "FFFFFF",
+        "pinColor": "003C62",
+        "pinScale": 1.1,
+        "pinOpacity": 0.9
+      },
       "format": "png"
     }
   },
@@ -864,9 +985,18 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"success\": true,\n  \"data\": {\n    \"imageBase64\": \"iVBORw0KGgoAAAANSUhEUgAA...(truncated)\",\n    \"contentType\": \"image/png\",\n    \"sizeBytes\": 245678\n  }\n}"
+        "text": "{\n  \"success\": true,\n  \"data\": {\n    \"imageBase64\": \"iVBORw0KGgoAAAANSUhEUgAA...(truncated)\",\n    \"contentType\": \"image/png\",\n    \"sizeBytes\": 245678,\n    \"metadata\": {\n      \"requestedPinLabelPreset\": \"highContrast\",\n      \"effectivePinLabelPreset\": \"highContrast\",\n      \"fallbackApplied\": true,\n      \"fallbackStrategy\": \"normalize-whitespace-and-uppercase-label-text\",\n      \"labelNormalizationApplied\": true,\n      \"labelNormalizationCount\": 1,\n      \"labelNormalizationRules\": [\n        \"trim-whitespace\",\n        \"collapse-internal-whitespace\",\n        \"replace-pipe-with-slash\",\n        \"replace-single-quote-with-double-quote\"\n      ],\n      \"requestedPinStyle\": {\n        \"labelAnchor\": \"15 50\",\n        \"labelColor\": \"#ffffff\"\n      },\n      \"effectivePinStyle\": {\n        \"labelAnchor\": \"15 50\",\n        \"labelColor\": \"FFFFFF\"\n      },\n      \"warnings\": [\n        \"pinLabelPreset=\\\"highContrast\\\" uses deterministic fallback: label text is normalized and uppercased because Azure Maps static pins do not provide full label contrast styling controls.\",\n        \"One or more pin labels were normalized before URL encoding (trimmed, internal whitespace collapsed, pipes replaced with slashes, and single quotes replaced with double quotes) to keep Azure Maps pin token formatting deterministic.\",\n        \"pinStyle.labelColor was normalized to uppercase 6-digit hex without # prefix.\"\n      ]\n    }\n  }\n}"
       }
-    ]
+    ],
+    "_meta": {
+      "version": "1.0.0",
+      "build": {
+        "identifier": "sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08",
+        "identifierSource": "imageDigest",
+        "imageDigest": "sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08"
+      },
+      "source": "jsonrpc-result"
+    }
   }
 }
 ```
@@ -876,7 +1006,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
 | Error Code | Description | Retryable |
 |------------|-------------|-----------|
 | `INVALID_COORDINATES` | Center coordinates out of range | No |
-| `INVALID_INPUT` | Invalid zoom, width, height, or format | No |
+| `INVALID_INPUT` | Invalid zoom, width, height, or unsupported format (e.g., `jpeg`) | No |
 | `RATE_LIMIT_EXCEEDED` | Too many requests | Yes |
 | `SERVICE_UNAVAILABLE` | Azure Maps temporarily unavailable | Yes |
 
@@ -884,7 +1014,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
 
 - **Base64 Decoding:** Use standard base64 decoding to convert `imageBase64` to binary image data
 - **Embedding in HTML:** `<img src="data:image/png;base64,{imageBase64}" />`
-- **File Export:** Decode base64 and write to file with appropriate extension (.png or .jpeg)
+- **File Export:** Decode base64 and write to a `.png` file
 - **Zoom Level Guidelines:**
   - 0-3: World/continent view
   - 4-7: Country/state view
@@ -897,11 +1027,180 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
   - **Print:** 1200x900+ (higher resolution)
   - **Max:** 2048x2048
 - **Format Selection:**
-  - `png`: Better quality, larger file size (recommended for overlays)
-  - `jpeg`: Smaller file size, some quality loss (good for simple maps)
+  - `png`: Supported output format (recommended for overlays and labels)
+  - `jpeg`: Not supported by this tool contract; requests return `INVALID_INPUT`
 - **Route Overlay:** Use `routeGeometry` from `maps_calculate_route` with `outputLevel="full"` to overlay routes
 - **Pin Limits:** Tested up to 50 pins. Higher counts may impact performance.
+- **Pin Label Preset:**
+  - `default`: preserves existing pin label behavior
+  - `highContrast`: deterministic fallback for readability (label text normalized and uppercased)
+  - Full label contrast styling for static pin labels is not currently exposed by Azure Maps static rendering API
+- **Pin Style Controls (`pinStyle`):**
+  - `labelAnchor`: label anchor offset (`"x y"`, e.g., `"15 50"`)
+  - `labelSize`: label size in the range 8-36
+  - `labelColor`: label text color as 6-digit hex
+  - `pinColor`: pin color as 6-digit hex
+  - `pinScale`: pin scale multiplier (0.5-4)
+  - `pinOpacity`: pin opacity (0-1)
+  - Colors are normalized in metadata (`effectivePinStyle`) for deterministic output transparency.
+- **Pin Label Normalization:** labels are normalized before URL encoding to maintain deterministic pin token parsing. Use `data.metadata.labelNormalizationApplied` and related fields for explicit transparency.
+- **Fallback Transparency:** Check `data.metadata.warnings` and `data.metadata.fallbackApplied` for explicit fallback signaling.
 - **Token Consumption:** Response size varies (typically 200-500KB base64-encoded, ~1500-4000 tokens)
+
+---
+
+## 8. maps_generate_locked_html
+
+**Purpose:** Generate a locked, non-interactive HTML map document for large or complex routes with labeled markers. Use this when `maps_render_static_map` would be too constrained by static image overlay limits, especially for long routes with 100+ waypoints.
+
+**Azure Maps Runtime:** Azure Maps Web SDK v2 loaded by the generated HTML at render time.
+
+### MCP Schema
+
+```json
+{
+  "name": "maps_generate_locked_html",
+  "description": "Generate a self-contained, locked (non-interactive) HTML map file with route visualization and labeled markers. Preferred for large routes that may exceed maps_render_static_map URL limits.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "description": "Map title displayed in the info panel"
+      },
+      "routeCoordinates": {
+        "type": "array",
+        "description": "Ordered route waypoints in [latitude, longitude] format",
+        "items": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2
+      },
+      "markers": {
+        "type": "array",
+        "description": "Labeled stops rendered on the map",
+        "items": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+            "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+            "label": {
+              "type": "string",
+              "description": "Required marker label shown in the map data and info context"
+            }
+          },
+          "required": ["latitude", "longitude", "label"]
+        }
+      },
+      "routeColor": {
+        "type": "string",
+        "description": "Hex color for route line. Default: \"#2272B9\"",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "routeWidth": {
+        "type": "number",
+        "description": "Route line width in pixels. Default: 5",
+        "minimum": 1,
+        "maximum": 20
+      },
+      "markerColor": {
+        "type": "string",
+        "description": "Hex color for markers. Default: \"#FF5733\"",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "infoPanelStats": {
+        "type": "array",
+        "description": "Optional stat lines shown in the top-right info panel",
+        "items": { "type": "string" }
+      },
+      "apiKey": {
+        "type": "string",
+        "description": "Optional Azure Maps subscription key. If omitted, the server's configured AZURE_MAPS_API_KEY is embedded instead."
+      }
+    },
+    "required": ["title", "routeCoordinates", "markers"]
+  }
+}
+```
+
+### Request Example
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "tools/call",
+  "params": {
+    "name": "maps_generate_locked_html",
+    "arguments": {
+      "title": "PNW Family Road Trip 2026",
+      "routeCoordinates": [
+        [47.6062, -122.3321],
+        [45.5152, -122.6784],
+        [37.7749, -122.4194]
+      ],
+      "markers": [
+        {"latitude": 47.6062, "longitude": -122.3321, "label": "Seattle Start"},
+        {"latitude": 45.5152, "longitude": -122.6784, "label": "Portland Stop"},
+        {"latitude": 37.7749, "longitude": -122.4194, "label": "San Francisco End"}
+      ],
+      "infoPanelStats": ["3 stops", "Long-distance route"],
+      "routeColor": "#2272B9",
+      "routeWidth": 5,
+      "markerColor": "#FF5733"
+    }
+  },
+  "id": 1
+}
+```
+
+### Response Example
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>PNW Family Road Trip 2026</title>\n  ..."
+      }
+    ]
+  }
+}
+```
+
+### Output Shape
+
+- `result.content[0].type`: always `text`
+- `result.content[0].text`: complete HTML document string beginning with `<!DOCTYPE html>`
+- The HTML includes:
+  - Azure Maps Web SDK CSS/JS references
+  - a locked map (`interactive: false`)
+  - a route polyline built from `routeCoordinates`
+  - HTML markers built from `markers`
+  - a compact info panel using `title` and `infoPanelStats`
+
+### Validation Notes
+
+- `title` must be non-empty.
+- `routeCoordinates` must contain 2-1000 `[latitude, longitude]` pairs.
+- `markers` must contain 1-500 entries, and each marker requires non-empty `label` text.
+- `infoPanelStats` supports up to 10 lines.
+- `routeColor` and `markerColor` must be 6-digit hex colors such as `#2272B9`.
+- Invalid tool arguments are surfaced as JSON-RPC tool errors on the HTTP endpoint rather than a tool-level `success: false` payload.
+
+### Usage Notes
+
+- **When to use:** Prefer this tool for complex itineraries, large routes, or any case where `maps_render_static_map` may exceed static overlay URL limits.
+- **Static-map interplay:** `maps_render_static_map` does not auto-fallback to this tool. If static rendering fails with `OVERLAY_TOO_LARGE`, call `maps_generate_locked_html` explicitly with the same route intent.
+- **Locked output:** The generated map disables pan/zoom/rotate and is meant for stable viewing rather than exploration.
+- **Client-side rendering:** The server returns HTML only. The browser still loads Azure Maps Web SDK assets and initial map tiles when the HTML is opened.
+- **API key handling:** If `apiKey` is omitted, the server embeds its configured Azure Maps key into the returned document.
+- **Marker rendering:** Labels are required in input, but rendered markers currently use a pin glyph; label text is preserved in the HTML data and info context rather than painted directly beside each marker.
 
 ---
 
@@ -1051,6 +1350,7 @@ console.log('Geocode result:', geocodeResult);
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0.0 | 2026-05-24 | Initial release - 7 tools (geocoding, POI search, routing, timezone, static maps) |
+| 1.0.1 | 2026-06-02 | Added `maps_generate_locked_html` and clarified client parsing for JSON tool payloads vs raw HTML payloads. |
 
 ---
 

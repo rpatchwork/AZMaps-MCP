@@ -447,9 +447,189 @@ describe('HTTP Client: Error Mapping', () => {
   });
 });
 
+describe('HTTP Client: Route Impossible Mapping', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should map route impossible 400 payloads to ROUTE_IMPOSSIBLE', async () => {
+    const impossibleRouteResponse = {
+      ok: false,
+      status: 400,
+      text: async () => '{"error":{"message":"No route found between specified waypoints"}}',
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(impossibleRouteResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    await expect(
+      client.calculateRoute({
+        waypoints: [
+          { latitude: 47.6062, longitude: -122.3321 },
+          { latitude: 21.3099, longitude: -157.8581 },
+        ],
+        outputLevel: 'summary',
+      })
+    ).rejects.toMatchObject({
+      code: ErrorCode.ROUTE_IMPOSSIBLE,
+      retryable: false,
+    });
+  });
+
+  it('should keep malformed route requests as INVALID_INPUT', async () => {
+    const invalidInputResponse = {
+      ok: false,
+      status: 400,
+      text: async () => '{"error":{"message":"Invalid query parameter: waypoint latitude must be between -90 and 90"}}',
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(invalidInputResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    await expect(
+      client.calculateRoute({
+        waypoints: [
+          { latitude: 47.6062, longitude: -122.3321 },
+          { latitude: 21.3099, longitude: -157.8581 },
+        ],
+        outputLevel: 'summary',
+      })
+    ).rejects.toMatchObject({
+      code: ErrorCode.INVALID_INPUT,
+      retryable: false,
+    });
+  });
+});
+
+describe('HTTP Client: Timezone Offset Formatting', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should canonicalize positive offsets to +HH:MM', async () => {
+    const timezoneResponse = {
+      ok: true,
+      json: async () => ({
+        TimeZones: [
+          {
+            Id: 'Asia/Tokyo',
+            ReferenceTime: {
+              StandardOffset: '9:00:00',
+              DaylightSavings: '00:00:00',
+            },
+          },
+        ],
+      }),
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(timezoneResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    const result = await client.getTimezone({ latitude: 35.6762, longitude: 139.6503 });
+
+    expect(result.success).toBe(true);
+    expect(result.data.timezoneId).toBe('Asia/Tokyo');
+    expect(result.data.utcOffset).toBe('+09:00');
+    expect(result.data.dstActive).toBe(false);
+    expect(result.data.dstSavings).toBe('00:00:00');
+  });
+
+  it('should preserve negative sign and pad hours to -HH:MM', async () => {
+    const timezoneResponse = {
+      ok: true,
+      json: async () => ({
+        TimeZones: [
+          {
+            Id: 'America/Los_Angeles',
+            ReferenceTime: {
+              StandardOffset: '-8:30:00',
+              DaylightSavings: '01:00:00',
+            },
+          },
+        ],
+      }),
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(timezoneResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    const result = await client.getTimezone({ latitude: 47.6062, longitude: -122.3321 });
+
+    expect(result.success).toBe(true);
+    expect(result.data.timezoneId).toBe('America/Los_Angeles');
+    expect(result.data.utcOffset).toBe('-08:30');
+    expect(result.data.dstActive).toBe(true);
+    expect(result.data.dstSavings).toBe('01:00:00');
+  });
+
+  it('should canonicalize zero offset to +00:00', async () => {
+    const timezoneResponse = {
+      ok: true,
+      json: async () => ({
+        TimeZones: [
+          {
+            Id: 'Etc/UTC',
+            ReferenceTime: {
+              StandardOffset: '00:00:00',
+              DaylightSavings: '00:00:00',
+            },
+          },
+        ],
+      }),
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(timezoneResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    const result = await client.getTimezone({ latitude: 0, longitude: 0 });
+
+    expect(result.success).toBe(true);
+    expect(result.data.timezoneId).toBe('Etc/UTC');
+    expect(result.data.utcOffset).toBe('+00:00');
+    expect(result.data.dstActive).toBe(false);
+  });
+});
+
 describe('HTTP Client: Static Map Pin Encoding', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('should reject jpeg format with INVALID_INPUT', async () => {
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    await expect(
+      client.renderStaticMap({
+        center: { latitude: 47.6062, longitude: -122.3321 },
+        format: 'jpeg',
+      } as any)
+    ).rejects.toMatchObject({
+      code: ErrorCode.INVALID_INPUT,
+      retryable: false,
+    });
   });
 
   it('should encode a numeric pin label without breaking lon/lat parsing', async () => {
@@ -642,5 +822,187 @@ describe('HTTP Client: Static Map Pin Encoding', () => {
     expect(rawPins).not.toContain('+');
     expect(rawPath).toContain('lcFF0000%7Clw3%7C%7C-103.70781%2041.82859');
     expect(rawPath).not.toContain('+');
+  });
+
+  it('should normalize pipe and single-quote characters in labels and signal metadata', async () => {
+    const mockResponse = {
+      ok: true,
+      headers: new Headers({ 'content-length': '8' }),
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(mockResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    const result = await client.renderStaticMap({
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      pins: [
+        {
+          latitude: 47.6062,
+          longitude: -122.3321,
+          label: " O'Brien | Gate A ",
+        },
+      ],
+    });
+
+    const requestUrl = String((global.fetch as any).mock.calls[0][0]);
+    const rawPins = requestUrl.match(/[?&]pins=([^&]+)/)?.[1];
+
+    expect(rawPins).toBeDefined();
+    expect(rawPins).toContain("default%7C%7C'O%22Brien%20%2F%20Gate%20A'-122.3321%2047.6062");
+    expect(result.data.metadata?.labelNormalizationApplied).toBe(true);
+    expect(result.data.metadata?.labelNormalizationCount).toBe(1);
+    expect(result.data.metadata?.labelNormalizationRules).toEqual([
+      'trim-whitespace',
+      'collapse-internal-whitespace',
+      'replace-pipe-with-slash',
+      'replace-single-quote-with-double-quote',
+    ]);
+    expect(result.data.metadata?.warnings?.some((w) => w.includes('normalized'))).toBe(true);
+  });
+
+  it('should apply deterministic highContrast fallback and emit metadata warning', async () => {
+    const mockResponse = {
+      ok: true,
+      headers: new Headers({ 'content-length': '8' }),
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(mockResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    const result = await client.renderStaticMap({
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      zoom: 13,
+      pinLabelPreset: 'highContrast',
+      pins: [{ latitude: 47.6062, longitude: -122.3321, label: 'Hotel Lobby 1' }],
+    });
+
+    const requestUrl = String((global.fetch as any).mock.calls[0][0]);
+    const rawPins = requestUrl.match(/[?&]pins=([^&]+)/)?.[1];
+
+    expect(rawPins).toBeDefined();
+    expect(rawPins).toContain("default%7C%7C'HOTEL%20LOBBY%201'-122.3321%2047.6062");
+    expect(result.data.metadata?.requestedPinLabelPreset).toBe('highContrast');
+    expect(result.data.metadata?.effectivePinLabelPreset).toBe('highContrast');
+    expect(result.data.metadata?.fallbackApplied).toBe(true);
+    expect(result.data.metadata?.fallbackStrategy).toBe(
+      'normalize-whitespace-and-uppercase-label-text'
+    );
+    expect(result.data.metadata?.warnings?.[0]).toContain('deterministic fallback');
+  });
+
+  it('should encode pinStyle modifiers for labeled pins', async () => {
+    const mockResponse = {
+      ok: true,
+      headers: new Headers({ 'content-length': '8' }),
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(mockResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    await client.renderStaticMap({
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      zoom: 13,
+      pins: [{ latitude: 47.6062, longitude: -122.3321, label: 'Hotel Lobby 1' }],
+      pinStyle: {
+        labelAnchor: '15 50',
+        labelSize: 12,
+        pinScale: 1.25,
+        pinOpacity: 0.9,
+        labelColor: 'ffffff',
+        pinColor: '#002d62',
+      },
+    });
+
+    const requestUrl = String((global.fetch as any).mock.calls[0][0]);
+    const rawPins = requestUrl.match(/[?&]pins=([^&]+)/)?.[1];
+
+    expect(rawPins).toBeDefined();
+    expect(rawPins).toContain(
+      "default%7Cla15%2050%7Cls12%7Csc1.25%7Cal0.9%7ClcFFFFFF%7Cco002D62%7C%7C'Hotel%20Lobby%201'-122.3321%2047.6062"
+    );
+  });
+
+  it('should return requested and normalized effective pinStyle metadata', async () => {
+    const mockResponse = {
+      ok: true,
+      headers: new Headers({ 'content-length': '8' }),
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(mockResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    const result = await client.renderStaticMap({
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      pins: [{ latitude: 47.6062, longitude: -122.3321, label: 'Label' }],
+      pinStyle: {
+        labelAnchor: ' 15   50 ',
+        labelColor: '#ffffff',
+      },
+    });
+
+    expect(result.data.metadata?.requestedPinStyle).toEqual({
+      labelAnchor: ' 15   50 ',
+      labelColor: '#ffffff',
+    });
+    expect(result.data.metadata?.effectivePinStyle).toEqual({
+      labelAnchor: '15 50',
+      labelColor: 'FFFFFF',
+      labelSize: undefined,
+      pinColor: undefined,
+      pinOpacity: undefined,
+      pinScale: undefined,
+    });
+    expect(result.data.metadata?.warnings?.some((w) => w.includes('pinStyle.labelColor'))).toBe(true);
+  });
+
+  it('should preserve existing behavior and metadata for default pinLabelPreset', async () => {
+    const mockResponse = {
+      ok: true,
+      headers: new Headers({ 'content-length': '8' }),
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(mockResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    const result = await client.renderStaticMap({
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      zoom: 13,
+      pins: [{ latitude: 47.6062, longitude: -122.3321, label: 'Hotel Lobby 1' }],
+    });
+
+    const requestUrl = String((global.fetch as any).mock.calls[0][0]);
+    const rawPins = requestUrl.match(/[?&]pins=([^&]+)/)?.[1];
+
+    expect(rawPins).toBeDefined();
+    expect(rawPins).toContain("default%7C%7C'Hotel%20Lobby%201'-122.3321%2047.6062");
+    expect(result.data.metadata?.requestedPinLabelPreset).toBe('default');
+    expect(result.data.metadata?.effectivePinLabelPreset).toBe('default');
+    expect(result.data.metadata?.fallbackApplied).toBe(false);
+    expect(result.data.metadata?.warnings).toBeUndefined();
   });
 });

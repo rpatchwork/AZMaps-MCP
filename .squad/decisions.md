@@ -277,6 +277,43 @@ SSE streaming deferred as enhancement when baseline proven. Add as optional tran
 
 ---
 
+## 2026-06-01: Release Completion Cycle — Production Release Action Completed
+**Merged by:** Scribe  
+**Decision owners:** Neo (deploy), Tank (runtime parity), Morpheus (release verdict)  
+**Status:** Final for the 2026-06-01 release-completion cycle
+
+**Context:** Earlier same-day release artifacts recorded a validated candidate snapshot but a blocked production release action because Azure control-plane authorization and subscription context were unavailable. Later same-day inbox evidence confirmed that Azure access was restored, the intended immutable artifact was promoted, live parity passed, and the production action was completed.
+
+**Merged release decisions:**
+
+1. **Azure control-plane access was restored in the authoritative subscription.**
+  - Subscription: `ME-MngEnvMCAP156778-rypatch-1` (`a235bb1a-6ca9-4949-91f0-c82ac40a4576`)
+
+2. **The current release branch artifact was promoted using immutable image identity.**
+  - Release branch: `release/candidate-20260601`
+  - Release commit: `3732b6a51dbb22a7d9b6417c80cfc45fbcbdad3b`
+  - Immutable digest: `sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08`
+  - Live revision after promotion: `ca-azmaps-mcp-dev--0000009`
+
+3. **Post-release runtime parity passed on the promoted digest.**
+  - Required live probes passed: `/healthz`, `tools/list`, labeled-pin `maps_render_static_map` with `routeGeometry`, and `maps_get_timezone`.
+  - Tank verdict: `GO`.
+
+4. **The earlier same-day production NO-GO is superseded for this completed cycle.**
+  - Earlier blocked-state artifacts remain historically valid for the pre-unblock checkpoint.
+  - Final production release action state for 2026-06-01 is **GO / COMPLETE**.
+
+**Evidence merged from inbox:**
+- `.squad/decisions/inbox/neo-production-release-deploy-2026-06-01.md`
+- `.squad/decisions/inbox/tank-production-parity-post-release-2026-06-01.md`
+- `.squad/decisions/inbox/morpheus-production-release-verdict-2026-06-01.md` (superseded by same-day completion evidence)
+
+**Consequences:**
+- The decision ledger now records one reconciled same-day story: blocked attempt, access restoration, immutable promotion, post-release parity pass, and final production completion.
+- Future audits should treat the earlier blocked production verdict as an intermediate checkpoint, not the terminal state for 2026-06-01.
+
+---
+
 ## 2026-05-21: Azure Maps Infrastructure Decisions (v1)
 **By:** rpatchwork (via Morpheus)
 **Context:** Neo needed clarification on deployment target, authentication, SKU, and networking
@@ -1113,3 +1150,106 @@ pathParam = `lc${lineColor}|lw${lineWidth}||${coords}`;
 
 **Total Effort:** ~2 hours (Scribe 45 min + Trinity 90 min)  
 **Value:** Production-ready documentation for V1.0 launch
+
+---
+
+## 2026-06-01: Versioning + Pin-Format Production Release Cycle
+**Merged by:** Scribe  
+**Decision owners:** Morpheus (lead/release authority), Trinity (implementation), Tank (gates), Neo (production promotion)  
+**Status:** Final for the versioning+pin-format production release cycle
+
+**Context:** This cycle followed the earlier release-completion entry and focused only on additive production version metadata plus static-pin contract stability. Scope remained non-breaking for existing JSON-RPC consumers.
+
+**Merged cycle decisions:**
+
+1. **Proceed with additive release increment only (no behavioral rollback).**
+  - Plan authority: `.squad/decisions/inbox/morpheus-prod-versioning-and-pin-story-plan-2026-06-01.md`
+  - Required outcomes: version metadata visibility, pin-format/readability contract closure, deterministic gate pass, immutable promotion, parity verification.
+
+2. **Implementation shipped with backward-compatible JSON-RPC metadata and deterministic pin normalization signaling.**
+  - Implementation authority: `.squad/decisions/inbox/trinity-version-metadata-and-pin-format-impl-2026-06-01.md`
+  - Contract outcome: `result._meta` present on successful `initialize`, `tools/list`, and `tools/call`; static-map response metadata now explicitly signals label normalization/fallback behavior.
+
+3. **Required cycle gates passed on rerun and blocker reconciled.**
+  - Gate authority: `.squad/decisions/inbox/tank-version-metadata-pin-format-gates-2026-06-01-rerun.md`
+  - Outcome: `npm run test:required --silent` and targeted unit/integration gates all exit `0`; prior SF->LA tolerance blocker resolved in-cycle.
+
+4. **Production was promoted by immutable digest from the tested HEAD and runtime parity passed.**
+  - Deploy authority: `.squad/decisions/inbox/neo-production-release-versioning-pin-story-2026-06-01.md`
+  - Release commit: `b159bd3c9e46129565e94f73e9f6941f26ce77c9`
+  - Promoted digest: `sha256:9e06c8c36faa2b47d2022d307b159c9a3234075a6c67127c1669de230894df99`
+  - Active revision after promotion: `ca-azmaps-mcp-dev--0000010`
+  - Runtime essentials: `/healthz`, `tools/list`, and representative `tools/call` checks PASS.
+
+5. **Cycle release verdict is GO/COMPLETE with one explicit non-blocking product gap recorded.**
+  - Non-blocking follow-up: build identifier currently exposed but remains `unknown` until runtime build identity injection is wired.
+
+**Consequences:**
+- This cycle is recorded as complete and additive: no rollback of prior production behavior and no JSON-RPC compatibility break.
+- Future release audits should treat this as the authoritative versioning+pin-format production increment state for 2026-06-01.
+
+## 2026-06-02 — Sprint Wakeup Decision Merge (Current Cycle)
+
+**Merged by:** Scribe  
+**Requested by:** rpatchwork  
+**Scope:** Wakeup cycle inbox only
+
+### Decision 1: Sprint 002 Kickoff Approved (Morpheus)
+
+- **Source:** `.squad/decisions/inbox/morpheus-next-sprint-kickoff-2026-06-02.md`
+- **Decision:** Sprint 002 proceeds as a post-release hardening sprint with six acceptance gates (`S2-G1` through `S2-G6`) tied to provenance, deterministic publishing, static-map readability, regression protection, client-visible version provenance, and Copilot enablement.
+- **Owner fit ratified:** Neo (provenance/release continuity), Niobe (pin readability/geospatial contract), Trinity (MCP contract + client metadata), Tank (deterministic gates + audit evidence).
+
+### Decision 2: Release Commit Discipline Enforcement (Neo)
+
+- **Source:** `.squad/decisions/inbox/neo-release-commit-discipline-2026-06-02.md`
+- **Decision:** Production promotion must originate from a commit already reachable on `origin/<branch>` with preflight provenance checks, default clean-worktree policy, and explicit dirty override only via `NEO_RELEASE_ALLOW_DIRTY=1`.
+- **Evidence policy:** Promotion writes timestamped JSON + markdown evidence artifacts in `.squad/tmp/` and refreshes the latest-pointer result file.
+
+### Decision 3: Static Pin Label Format Options (Niobe)
+
+- **Source:** `.squad/decisions/inbox/niobe-pin-label-format-options-2026-06-02.md`
+- **Decision:** Additive `pinStyle` controls are approved for `maps_render_static_map` (`labelAnchor`, `labelSize`, `labelColor`, `pinColor`, `pinScale`, `pinOpacity`) with deterministic normalization and transparency metadata (`requestedPinStyle`, `effectivePinStyle`, warnings).
+- **Constraint retained:** Full halo/stroke/background typography controls remain unsupported in Azure Maps static rendering and stay out of scope for this path.
+
+### Decision 4: Client-Visible Versioning Feedback Hardening (Trinity)
+
+- **Source:** `.squad/decisions/inbox/trinity-versioning-client-feedback-2026-06-02.md`
+- **Decision:** Runtime metadata resolution is hardened to prefer image digest, then commit, then runtime fallback while preserving additive JSON-RPC compatibility (`result._meta` unchanged in shape/semantics).
+- **Documentation alignment:** MCP client guidance now explicitly directs clients to parse `tools/call` metadata and handle `unknown` source fallback semantics.
+
+### Decision 5: Copilot Enablement Audit Ratified (Tank)
+
+- **Source:** `.squad/decisions/inbox/tank-copilot-enablement-audit-2026-06-02.md`
+- **Decision:** Contract-first MCP guidance is required across runtime tool descriptions and client docs, including explicit JSON-vs-HTML output parsing behavior and elimination of doc/config inventory drift.
+- **Follow-up:** Add recurring runtime-vs-doc/tooling drift checks to prevent capability listing and parameter-name regressions.
+
+**Cycle consequence:** Sprint 002 wakeup decisions are merged and now authoritative in the squad decision ledger for 2026-06-02.
+
+## 2026-06-02 — Corrective Production Promotion After NO-GO Drift
+
+**Merged by:** Scribe  
+**Requested by:** rpatchwork  
+**Scope:** Production corrective promotion cycle only
+
+### Decision 1: NO-GO Was Diagnosed As Release Drift, Not Missing Branch Work (Morpheus)
+
+- **Source:** `.squad/decisions/inbox/morpheus-no-go-drift-diagnosis-2026-06-02.md`
+- **Decision:** The failed live parity check was caused by stale promoted runtime state, not by omission of the `pinStyle` feature from `release/candidate-20260601`.
+- **Required corrective path:** Promote current release `HEAD` `6c6611d4a815e634f0e5b27860f4ace8178f026b` or an equivalent validated hotfix chain that includes `ca89f54`, `ac11e5d`, `c13448c`, and `4a8d39d`, then rerun live parity.
+
+### Decision 2: Corrective Promotion Must Rebuild From Exact Release HEAD And Repin Production (Neo)
+
+- **Source:** `.squad/decisions/inbox/neo-corrective-promotion-after-no-go-2026-06-02.md`
+- **Decision:** Production was repromoted from exact release branch `HEAD` `6c6611d4a815e634f0e5b27860f4ace8178f026b` using a detached-worktree build path and immutable digest deploy, rather than reusing stale image lineage.
+- **Authoritative production state:** digest `sha256:23b5c272416f5fa74d6704e8dbbee428ceb39b0d294a9b493434fe3bb6a61704`, active revision `ca-azmaps-mcp-dev--0000012`, live `pinStyle` discovery restored, runtime build identifier `runtime:ca-azmaps-mcp-dev--0000012`.
+
+### Decision 3: Final Independent Production Parity Sign-Off Is GO (Tank)
+
+- **Source:** `.squad/decisions/inbox/tank-final-production-parity-signoff-2026-06-02.md`
+- **Decision:** Final live parity passed after the corrective promotion.
+- **Verified runtime contract:** `/healthz` healthy, `tools/list` exposes `maps_render_static_map.inputSchema.properties.pinStyle`, readability guidance text is present, `maps_render_static_map` succeeds with `pinStyle` arguments, and `result._meta.version` plus `result._meta.build.identifier` are returned on live calls.
+
+**Cycle consequence:** The earlier June 2 NO-GO checkpoint is preserved as audit evidence only. The authoritative production state for this corrective cycle is revision `ca-azmaps-mcp-dev--0000012` on digest `sha256:23b5c272416f5fa74d6704e8dbbee428ceb39b0d294a9b493434fe3bb6a61704`, with final parity GO.
+
+**Non-blocking note:** `result._meta.build.identifierSource` still reports `unknown`; identifier value is present, so this remains follow-up hardening rather than a release blocker.

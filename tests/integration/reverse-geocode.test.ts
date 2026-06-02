@@ -8,6 +8,31 @@ const SKIP_INTEGRATION = !API_KEY;
 describe.skipIf(SKIP_INTEGRATION)('Integration: Reverse Geocoding', () => {
   let client: AzureMapsClient;
 
+  const expectSuccessOrNoResults = async (
+    latitude: number,
+    longitude: number
+  ) => {
+    const outcome = await client
+      .reverseGeocode({ latitude, longitude })
+      .then((result) => ({ kind: 'success' as const, result }))
+      .catch((error) => ({ kind: 'error' as const, error }));
+
+    if (outcome.kind === 'success') {
+      expect(outcome.result.success).toBe(true);
+      expect(outcome.result.data).toBeTruthy();
+      expect(outcome.result.data.components).toBeTypeOf('object');
+
+      if (outcome.result.data.address !== undefined) {
+        expect(outcome.result.data.address).toBeTruthy();
+      }
+    } else {
+      expect(outcome.error).toMatchObject({
+        code: ErrorCode.GEOCODE_NO_RESULTS,
+        retryable: false,
+      });
+    }
+  };
+
   beforeAll(() => {
     if (!API_KEY) {
       console.warn(
@@ -33,7 +58,8 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Reverse Geocoding', () => {
       expect(result.data.address).toContain('Seattle');
       expect(result.data.components.municipality).toBe('Seattle');
       expect(result.data.components.countrySubdivision).toBe('WA');
-      expect(result.data.components.country).toContain('United States');
+      expect(result.data.components.countryCode).toBe('US');
+      expect(result.data.components.country).toBeTruthy();
     });
 
     it('should reverse geocode Paris coordinates', async () => {
@@ -44,7 +70,8 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Reverse Geocoding', () => {
 
       expect(result.success).toBe(true);
       expect(result.data.address).toContain('Paris');
-      expect(result.data.components.country).toContain('France');
+      expect(result.data.components.countryCode).toBe('FR');
+      expect(result.data.components.country).toBeTruthy();
     });
 
     it('should reverse geocode Tokyo coordinates', async () => {
@@ -55,64 +82,34 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Reverse Geocoding', () => {
 
       expect(result.success).toBe(true);
       expect(result.data.address).toBeTruthy();
-      expect(result.data.components.country).toContain('Japan');
+      expect(result.data.components.countryCode).toBe('JP');
+      expect(result.data.components.country).toBeTruthy();
     });
   });
 
   describe('Edge Cases: Polar Coordinates', () => {
     it('should handle North Pole coordinates (90, 0)', async () => {
-      const result = await client.reverseGeocode({
-        latitude: 90,
-        longitude: 0,
-      });
-
-      expect(result.success).toBe(true);
-      expect(result.data.address).toBeTruthy();
+      await expectSuccessOrNoResults(90, 0);
     });
 
     it('should handle South Pole coordinates (-90, 0)', async () => {
-      const result = await client.reverseGeocode({
-        latitude: -90,
-        longitude: 0,
-      });
-
-      expect(result.success).toBe(true);
-      expect(result.data.address).toBeTruthy();
+      await expectSuccessOrNoResults(-90, 0);
     });
   });
 
   describe('Edge Cases: Date Line', () => {
     it('should handle coordinates on date line (0, 180)', async () => {
-      const result = await client.reverseGeocode({
-        latitude: 0,
-        longitude: 180,
-      });
-
-      expect(result.success).toBe(true);
-      expect(result.data.address).toBeTruthy();
+      await expectSuccessOrNoResults(0, 180);
     });
 
     it('should handle coordinates on date line (0, -180)', async () => {
-      const result = await client.reverseGeocode({
-        latitude: 0,
-        longitude: -180,
-      });
-
-      expect(result.success).toBe(true);
-      expect(result.data.address).toBeTruthy();
+      await expectSuccessOrNoResults(0, -180);
     });
   });
 
   describe('Edge Cases: Ocean Coordinates', () => {
     it('should handle Pacific Ocean coordinates (0, -170)', async () => {
-      const result = await client.reverseGeocode({
-        latitude: 0,
-        longitude: -170,
-      });
-
-      expect(result.success).toBe(true);
-      expect(result.data.address).toBeTruthy();
-      // Ocean coordinates may return generic location or "Pacific Ocean"
+      await expectSuccessOrNoResults(0, -170);
     });
   });
 

@@ -22,6 +22,18 @@ function calculatePercentile(values: number[], percentile: number): number {
 describe.skipIf(SKIP_INTEGRATION)('Performance: Benchmarks', () => {
   let client: AzureMapsClient;
   const results: BenchmarkResult[] = [];
+  const benchmarkGeocodeAddresses = [
+    '1 Microsoft Way, Redmond, WA 98052',
+    '500 5th Ave N, Seattle, WA 98109',
+    '85 Pike St, Seattle, WA 98101',
+    '2111 7th Ave, Seattle, WA 98121',
+    '1410 NE Campus Pkwy, Seattle, WA 98195',
+    '305 Harrison St, Seattle, WA 98109',
+    '85 Yesler Way, Seattle, WA 98104',
+    '3405 Fremont Ave N, Seattle, WA 98103',
+    '2101 N Northlake Way, Seattle, WA 98103',
+    '2665 Alki Ave SW, Seattle, WA 98116',
+  ];
 
   beforeAll(() => {
     if (!API_KEY) {
@@ -96,22 +108,9 @@ describe.skipIf(SKIP_INTEGRATION)('Performance: Benchmarks', () => {
       const iterations = 10;
       const latencies: number[] = [];
 
-      const addresses = [
-        'Space Needle, Seattle',
-        'Pike Place Market, Seattle',
-        'Amazon Spheres, Seattle',
-        'University of Washington, Seattle',
-        'Seattle Center, Seattle',
-        'Pioneer Square, Seattle',
-        'Capitol Hill, Seattle',
-        'Fremont Troll, Seattle',
-        'Gas Works Park, Seattle',
-        'Alki Beach, Seattle',
-      ];
-
       for (let i = 0; i < iterations; i++) {
         const start = performance.now();
-        await client.batchGeocode({ addresses });
+        await client.batchGeocode({ addresses: benchmarkGeocodeAddresses });
         const duration = performance.now() - start;
         latencies.push(duration);
       }
@@ -215,24 +214,12 @@ describe.skipIf(SKIP_INTEGRATION)('Performance: Benchmarks', () => {
 
   describe('Throughput: Concurrent Requests', () => {
     it('should measure concurrent geocode throughput', async () => {
-      const concurrency = 10;
-      const addresses = [
-        'Space Needle, Seattle',
-        'Pike Place Market, Seattle',
-        'Amazon Spheres, Seattle',
-        'University of Washington, Seattle',
-        'Seattle Center, Seattle',
-        'Pioneer Square, Seattle',
-        'Capitol Hill, Seattle',
-        'Fremont Troll, Seattle',
-        'Gas Works Park, Seattle',
-        'Alki Beach, Seattle',
-      ];
+      const concurrency = benchmarkGeocodeAddresses.length;
 
       const start = performance.now();
 
       await Promise.all(
-        addresses.map((address) =>
+        benchmarkGeocodeAddresses.map((address) =>
           client.geocodeAddress({ address, maxResults: 1 })
         )
       );

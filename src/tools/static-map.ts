@@ -1,7 +1,7 @@
 import { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { AzureMapsClient } from '../lib/azure-maps-client.js';
 import { StaticMapParamsSchema } from '../lib/types.js';
-import { AzureMapsError } from '../lib/errors.js';
+import { AzureMapsError, ErrorCode } from '../lib/errors.js';
 
 // ============================================================================
 // TOOL DEFINITION: maps_render_static_map
@@ -10,7 +10,7 @@ import { AzureMapsError } from '../lib/errors.js';
 export const staticMapTool: Tool = {
   name: 'maps_render_static_map',
   description:
-    '🏷️ LABELED PINS FULLY SUPPORTED 🏷️ - Generate a static map image (PNG/JPEG) with route overlays and LABELED POI markers. **EACH PIN CAN HAVE A TEXT LABEL** to identify locations (e.g., "Start", "Hotel", "Airport Terminal A", "Restaurant", "Waypoint 1"). Returns base64-encoded image suitable for embedding. **LABEL EXAMPLES:** Single labeled pin: [{latitude: 47.6062, longitude: -122.3321, label: "Start"}] | Multiple labeled pins: [{latitude: 47.6062, longitude: -122.3321, label: "Departure"}, {latitude: 47.6205, longitude: -122.3493, label: "Hotel Check-in"}, {latitude: 47.6097, longitude: -122.3331, label: "Dinner Reservation"}] | Mixed labeled and unlabeled: [{latitude: 47.6062, longitude: -122.3321, label: "Airport"}, {latitude: 47.6205, longitude: -122.3493}] (second pin has no label). **The "label" property is OPTIONAL but RECOMMENDED for clarity.** ⚠️ URL LENGTH LIMIT: Routes with 100+ waypoints will likely FAIL due to HTTP GET URL size constraints. For large routes (100+ waypoints), use maps_generate_locked_html instead, which bypasses URL limits and generates a complete self-contained HTML file.',
+    'Generate a static map image (PNG) with optional route overlays and optional labeled POI markers. Labels are URL-safe normalized before request encoding (trim, whitespace collapse, pipe replacement, single-quote replacement). Optional pinStyle exposes supported Azure Maps static pin modifiers (label anchor/size/color, pin color/scale/opacity). Use pinLabelPreset="highContrast" for deterministic readability fallback. Returns base64-encoded image data and metadata that signals applied fallback/normalization behaviors.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -50,7 +50,7 @@ export const staticMapTool: Tool = {
       pins: {
         type: 'array',
         description:
-          '🏷️ LABELED PINS FULLY SUPPORTED 🏷️ - Array of POI markers. **EACH PIN CAN INCLUDE A "label" PROPERTY** to display custom text directly on the map marker. Labels are optional but highly recommended for identifying locations. Label examples: "Start", "End", "Hotel Checkin", "Airport Terminal B", "Waypoint 1", "Meeting Point", "Restaurant Reservation". **Format:** {latitude: number, longitude: number, label?: string}. **Example with labels:** [{latitude: 47.6062, longitude: -122.3321, label: "Departure Point"}, {latitude: 47.6205, longitude: -122.3493, label: "Destination"}]. **Example without labels:** [{latitude: 47.6062, longitude: -122.3321}, {latitude: 47.6205, longitude: -122.3493}]. You can mix labeled and unlabeled pins in the same array. Max label length: 100 characters.',
+          'Array of map pins. Optional label text is supported per pin. Labels may be normalized for deterministic token formatting; check response metadata for applied normalization details.',
         items: {
           type: 'object',
           properties: {
@@ -59,16 +59,66 @@ export const staticMapTool: Tool = {
             label: {
               type: 'string',
               description:
-                '🏷️ PIN LABEL TEXT (FULLY SUPPORTED) - Custom text to display directly on this map pin. Use descriptive labels to identify locations: "Start", "End", "Hotel", "Airport Terminal A", "Waypoint 1", "Meeting Point", "Restaurant", etc. Labels make maps more informative and user-friendly. **This is an OPTIONAL property** - pins without labels will display as plain markers. Max 100 characters. Examples: "Departure", "Destination", "Lunch Stop", "Hotel Check-in", "Meeting Location".',
+                'Optional pin label (max 100 chars). Labels are normalized before encoding and reflected in response metadata to keep output deterministic.',
             },
           },
           required: ['latitude', 'longitude'],
         },
       },
+      pinStyle: {
+        type: 'object',
+        description:
+          'Optional map-level pin styling modifiers passed to Azure Maps static pins syntax. These controls are additive and do not change existing defaults when omitted.',
+        properties: {
+          labelAnchor: {
+            type: 'string',
+            description:
+              'Label anchor offset in "x y" format (for example "15 50").',
+            pattern: '^\\d+\\s+\\d+$',
+          },
+          labelSize: {
+            type: 'number',
+            description: 'Label size (8-36).',
+            minimum: 8,
+            maximum: 36,
+          },
+          labelColor: {
+            type: 'string',
+            description:
+              'Label text color as 6-digit hex (for example "FFFFFF" or "#FFFFFF").',
+            pattern: '^#?[0-9a-fA-F]{6}$',
+          },
+          pinColor: {
+            type: 'string',
+            description:
+              'Pushpin color as 6-digit hex (for example "002D62" or "#002D62").',
+            pattern: '^#?[0-9a-fA-F]{6}$',
+          },
+          pinScale: {
+            type: 'number',
+            description: 'Pin scale multiplier (0.5-4).',
+            minimum: 0.5,
+            maximum: 4,
+          },
+          pinOpacity: {
+            type: 'number',
+            description: 'Pin opacity (0-1).',
+            minimum: 0,
+            maximum: 1,
+          },
+        },
+      },
+      pinLabelPreset: {
+        type: 'string',
+        description:
+          'Map-level readability preset for pin labels. "default" preserves existing behavior. "highContrast" enables deterministic readability fallback when native static-map contrast styling is unavailable. Default: "default".',
+        enum: ['default', 'highContrast'],
+      },
       format: {
         type: 'string',
-        description: 'Image format. Default: "png"',
-        enum: ['png', 'jpeg'],
+        description:
+          'Image format. Only "png" is supported. Requests using "jpeg" return INVALID_INPUT. Default: "png"',
+        enum: ['png'],
       },
     },
     required: ['center'],
@@ -84,7 +134,41 @@ export async function handleRenderStaticMap(
   client: AzureMapsClient
 ): Promise<any> {
   try {
-    const params = StaticMapParamsSchema.parse(args);
+    const parsed = StaticMapParamsSchema.safeParse(args);
+    if (!parsed.success) {
+      const requestedFormat =
+        typeof args === 'object' && args !== null && 'format' in args
+          ? (args as { format?: unknown }).format
+          : undefined;
+
+      if (requestedFormat === 'jpeg') {
+        return new AzureMapsError(
+          ErrorCode.INVALID_INPUT,
+          'Static map format "jpeg" is not supported. Use format="png".',
+          {
+            retryable: false,
+            details: {
+              parameter: 'format',
+              value: 'jpeg',
+              supportedValues: ['png'],
+            },
+          }
+        ).toErrorResponse();
+      }
+
+      return new AzureMapsError(
+        ErrorCode.INVALID_INPUT,
+        'Invalid parameters for maps_render_static_map.',
+        {
+          retryable: false,
+          details: {
+            issues: parsed.error.issues,
+          },
+        }
+      ).toErrorResponse();
+    }
+
+    const params = parsed.data;
     const result = await client.renderStaticMap(params);
     return result;
   } catch (error) {

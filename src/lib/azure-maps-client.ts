@@ -14,6 +14,7 @@ import {
   TimezoneResult,
   StaticMapParams,
   StaticMapResult,
+  StaticPinStyle,
   AzureMapsGeocodeResponse,
   AzureMapsBatchGeocodeResponse,
   AzureMapsReverseGeocodeResponse,
@@ -23,12 +24,15 @@ import {
 } from './types.js';
 import {
   AzureMapsError,
+  ErrorCode,
   createNetworkError,
   mapHttpStatusToError,
   createGeocodeNoResultsError,
   createPOINoResultsError,
   createRouteImpossibleError,
   createOverlayTooLargeError,
+  createInvalidCoordinatesError,
+  createInvalidInputError,
 } from './errors.js';
 
 // ============================================================================
@@ -188,6 +192,18 @@ export class AzureMapsClient {
   async reverseGeocode(
     params: ReverseGeocodeParams
   ): Promise<ReverseGeocodeResult> {
+    // Enforce deterministic contract mapping before network call.
+    if (
+      !Number.isFinite(params.latitude) ||
+      !Number.isFinite(params.longitude) ||
+      params.latitude < -90 ||
+      params.latitude > 90 ||
+      params.longitude < -180 ||
+      params.longitude > 180
+    ) {
+      throw createInvalidCoordinatesError(params.latitude, params.longitude);
+    }
+
     const url = this.buildUrl('/search/address/reverse/json', {
       query: `${params.latitude},${params.longitude}`,
     });
@@ -313,7 +329,19 @@ export class AzureMapsClient {
     }
 
     // Use GET request (matches Niobe's validated curl command)
-    const response = await this.fetchWithRetry(url);
+    let response: Response;
+    try {
+      response = await this.fetchWithRetry(url);
+    } catch (error) {
+      if (
+        error instanceof AzureMapsError &&
+        error.code === ErrorCode.INVALID_INPUT &&
+        this.isDeterministicRouteImpossiblePayload(error.message)
+      ) {
+        throw createRouteImpossibleError(this.extractRouteImpossibleReason(error.message));
+      }
+      throw error;
+    }
 
     const data = await response.json() as AzureMapsRouteResponse;
 
@@ -409,6 +437,13 @@ export class AzureMapsClient {
   // ==========================================================================
 
   async renderStaticMap(params: StaticMapParams): Promise<StaticMapResult> {
+    const requestedFormat = (params as { format?: string }).format ?? 'png';
+    if (requestedFormat !== 'png') {
+      throw createInvalidInputError(
+        `Static map format "${requestedFormat}" is not supported. Use format="png".`
+      );
+    }
+
     // ==========================================================================
     // PRE-FLIGHT VALIDATION: Check URL size before making API call
     // ==========================================================================
@@ -456,6 +491,111 @@ export class AzureMapsClient {
     // GENERATE STATIC MAP (if validation passed)
     // ==========================================================================
     
+    const requestedPinLabelPreset = params.pinLabelPreset ?? 'default';
+    const requestedPinStyle = params.pinStyle;
+    const pinLabelWarnings: string[] = [];
+    let normalizedLabelCount = 0;
+    const labelNormalizationRules = [
+      'trim-whitespace',
+      'collapse-internal-whitespace',
+      'replace-pipe-with-slash',
+      'replace-single-quote-with-double-quote',
+    ];
+
+    // Azure Maps static map currently does not expose a reliable pin-label contrast
+    // styling primitive. For highContrast, apply a deterministic text fallback.
+    const formatLabelForPreset = (label: string): string => {
+      const normalizedLabel = label
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/\|/g, '/')
+        .replace(/'/g, '"');
+
+      if (normalizedLabel !== label) {
+        normalizedLabelCount += 1;
+      }
+
+      if (requestedPinLabelPreset !== 'highContrast') {
+        return normalizedLabel;
+      }
+
+      return normalizedLabel.toUpperCase();
+    };
+
+    if (requestedPinLabelPreset === 'highContrast') {
+      pinLabelWarnings.push(
+        'pinLabelPreset="highContrast" uses deterministic fallback: label text is normalized and uppercased because Azure Maps static pins do not provide full label contrast styling controls.'
+      );
+    }
+
+    const styleNormalizationWarnings: string[] = [];
+    const normalizeHexColor = (
+      value: string,
+      fieldName: 'labelColor' | 'pinColor'
+    ): string => {
+      const normalized = value.replace(/^#/, '').toUpperCase();
+      if (normalized !== value) {
+        styleNormalizationWarnings.push(
+          `pinStyle.${fieldName} was normalized to uppercase 6-digit hex without # prefix.`
+        );
+      }
+      return normalized;
+    };
+
+    const normalizePinStyle = (
+      style: StaticPinStyle | undefined
+    ): StaticPinStyle | undefined => {
+      if (!style) {
+        return undefined;
+      }
+
+      return {
+        labelAnchor: style.labelAnchor
+          ? style.labelAnchor.trim().replace(/\s+/g, ' ')
+          : undefined,
+        labelSize:
+          style.labelSize !== undefined ? Math.round(style.labelSize) : undefined,
+        labelColor:
+          style.labelColor !== undefined
+            ? normalizeHexColor(style.labelColor, 'labelColor')
+            : undefined,
+        pinColor:
+          style.pinColor !== undefined
+            ? normalizeHexColor(style.pinColor, 'pinColor')
+            : undefined,
+        pinScale:
+          style.pinScale !== undefined
+            ? Number(style.pinScale.toFixed(2))
+            : undefined,
+        pinOpacity:
+          style.pinOpacity !== undefined
+            ? Number(style.pinOpacity.toFixed(2))
+            : undefined,
+      };
+    };
+
+    const effectivePinStyle = normalizePinStyle(requestedPinStyle);
+    const pinStyleModifiers: string[] = [];
+
+    if (effectivePinStyle?.labelAnchor) {
+      pinStyleModifiers.push(`la${effectivePinStyle.labelAnchor}`);
+    }
+    if (effectivePinStyle?.labelSize !== undefined) {
+      pinStyleModifiers.push(`ls${effectivePinStyle.labelSize}`);
+    }
+    if (effectivePinStyle?.pinScale !== undefined) {
+      pinStyleModifiers.push(`sc${effectivePinStyle.pinScale}`);
+    }
+    if (effectivePinStyle?.pinOpacity !== undefined) {
+      pinStyleModifiers.push(`al${effectivePinStyle.pinOpacity}`);
+    }
+    if (effectivePinStyle?.labelColor) {
+      pinStyleModifiers.push(`lc${effectivePinStyle.labelColor}`);
+    }
+    if (effectivePinStyle?.pinColor) {
+      pinStyleModifiers.push(`co${effectivePinStyle.pinColor}`);
+    }
+
     // Build pins parameter.
     // Azure Maps static image API requires: default||lon lat|lon lat...
     // Labeled pins require a strict token shape with no space between label and longitude:
@@ -463,17 +603,33 @@ export class AzureMapsClient {
     let pinsParam: string | undefined;
     if (params.pins && params.pins.length > 0) {
       const style = 'default';
+      const stylePrefix =
+        pinStyleModifiers.length > 0
+          ? `${style}|${pinStyleModifiers.join('|')}`
+          : style;
       const pinLocations = params.pins.map((p) => {
         const coordinates = `${p.longitude} ${p.latitude}`;
         if (!p.label) {
           return coordinates;
         }
 
+        const adjustedLabel = formatLabelForPreset(p.label);
+
         // Keep the label quoted so spaces/punctuation stay inside the label token.
         // Important: do not add a space between closing quote and longitude.
-        return `'${p.label}'${coordinates}`;
+        return `'${adjustedLabel}'${coordinates}`;
       });
-      pinsParam = `${style}||${pinLocations.join('|')}`;
+      pinsParam = `${stylePrefix}||${pinLocations.join('|')}`;
+    }
+
+    if (normalizedLabelCount > 0) {
+      pinLabelWarnings.push(
+        'One or more pin labels were normalized before URL encoding (trimmed, internal whitespace collapsed, pipes replaced with slashes, and single quotes replaced with double quotes) to keep Azure Maps pin token formatting deterministic.'
+      );
+    }
+
+    if (styleNormalizationWarnings.length > 0) {
+      pinLabelWarnings.push(...styleNormalizationWarnings);
     }
 
     // Build URL with all parameters EXCEPT pins and path (URLSearchParams can't handle space encoding correctly)
@@ -482,7 +638,7 @@ export class AzureMapsClient {
       zoom: (params.zoom ?? 12).toString(),
       width: (params.width ?? 800).toString(),  // Default width: 800
       height: (params.height ?? 600).toString(), // Default height: 600
-      format: params.format,
+      format: 'png',
       // path: DO NOT include here - URLSearchParams will encode space as + (wrong)
       // pins: DO NOT include here - URLSearchParams will encode space as + (wrong)
     };
@@ -553,8 +709,25 @@ export class AzureMapsClient {
       success: true,
       data: {
         imageBase64: base64,
-        contentType: `image/${params.format}`,
+        contentType: 'image/png',
         sizeBytes: buffer.byteLength,
+        metadata: {
+          requestedPinLabelPreset,
+          effectivePinLabelPreset: requestedPinLabelPreset,
+          fallbackApplied: requestedPinLabelPreset === 'highContrast',
+          fallbackStrategy:
+            requestedPinLabelPreset === 'highContrast'
+              ? 'normalize-whitespace-and-uppercase-label-text'
+              : undefined,
+          labelNormalizationApplied: normalizedLabelCount > 0,
+          labelNormalizationCount:
+            normalizedLabelCount > 0 ? normalizedLabelCount : undefined,
+          labelNormalizationRules:
+            normalizedLabelCount > 0 ? labelNormalizationRules : undefined,
+          requestedPinStyle,
+          effectivePinStyle,
+          warnings: pinLabelWarnings.length > 0 ? pinLabelWarnings : undefined,
+        },
       },
     };
   }
@@ -647,9 +820,13 @@ export class AzureMapsClient {
   }
 
   private formatUtcOffset(offset: string): string {
-    // Convert "HH:MM:SS" to "+/-HH:MM"
-    const parts = offset.split(':');
-    return `${parts[0]}:${parts[1]}`;
+    // Canonicalize to +/-HH:MM for consistent API contract output.
+    const [rawHours = '0', rawMinutes = '00'] = offset.trim().split(':');
+    const sign = rawHours.startsWith('-') ? '-' : '+';
+    const hours = rawHours.replace(/^[+-]/, '').padStart(2, '0');
+    const minutes = rawMinutes.padStart(2, '0');
+
+    return `${sign}${hours}:${minutes}`;
   }
 
   private encodePolyline(legs: any[]): string {
@@ -664,6 +841,52 @@ export class AzureMapsClient {
       type: 'LineString',
       coordinates,
     });
+  }
+
+  private isDeterministicRouteImpossiblePayload(payload: string): boolean {
+    const lower = payload.toLowerCase();
+
+    const impossibleIndicators = [
+      'no route',
+      'no valid route',
+      'no_route_found',
+      'route not found',
+      'cannot find route',
+      'unable to calculate route',
+      'path not found',
+      'no path',
+      'cannot be reached',
+      'impossible route',
+    ];
+
+    const invalidInputIndicators = [
+      'invalid',
+      'must be',
+      'latitude',
+      'longitude',
+      'query',
+      'parameter',
+      'malformed',
+    ];
+
+    const hasImpossibleSignal = impossibleIndicators.some((pattern) =>
+      lower.includes(pattern)
+    );
+    const hasInvalidSignal = invalidInputIndicators.some((pattern) =>
+      lower.includes(pattern)
+    );
+
+    return hasImpossibleSignal && !hasInvalidSignal;
+  }
+
+  private extractRouteImpossibleReason(payload: string): string {
+    const trimmed = payload.trim();
+    if (!trimmed) {
+      return 'No route found between waypoints';
+    }
+
+    // Keep error messages bounded and deterministic if upstream payload is verbose.
+    return trimmed.length > 240 ? `${trimmed.slice(0, 237)}...` : trimmed;
   }
 
 }

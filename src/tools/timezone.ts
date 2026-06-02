@@ -10,7 +10,7 @@ import { AzureMapsError } from '../lib/errors.js';
 export const timezoneTool: Tool = {
   name: 'maps_get_timezone',
   description:
-    'Get timezone information for geographic coordinates. Returns timezone ID (e.g., "America/Los_Angeles"), UTC offset, and DST status. Essential for cross-timezone trip planning (e.g., Seattle→Denver, LA→Phoenix).',
+    'Get timezone data for coordinates. Returns success/data with IANA timezoneId, canonical utcOffset (±HH:MM), and DST status. Optional timestamp supports historical or future offset lookups.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -29,7 +29,7 @@ export const timezoneTool: Tool = {
       timestamp: {
         type: 'string',
         description:
-          'Optional timestamp (ISO 8601 or Unix timestamp) for historical timezone lookup. If omitted, uses current time.',
+          'Optional timestamp for historical/future lookup. Accepts ISO 8601 strings or Unix epoch values represented as strings. If omitted, current time is used.',
       },
     },
     required: ['latitude', 'longitude'],

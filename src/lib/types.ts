@@ -233,6 +233,20 @@ export const PinSchema = z.object({
 
 export type Pin = z.infer<typeof PinSchema>;
 
+export const StaticPinStyleSchema = z.object({
+  labelAnchor: z
+    .string()
+    .regex(/^\d+\s+\d+$/, 'labelAnchor must be in "x y" format (e.g., "15 50")')
+    .optional(),
+  labelSize: z.number().min(8).max(36).optional(),
+  labelColor: z.string().regex(/^#?[0-9a-fA-F]{6}$/).optional(),
+  pinColor: z.string().regex(/^#?[0-9a-fA-F]{6}$/).optional(),
+  pinScale: z.number().min(0.5).max(4).optional(),
+  pinOpacity: z.number().min(0).max(1).optional(),
+});
+
+export type StaticPinStyle = z.infer<typeof StaticPinStyleSchema>;
+
 export const StaticMapParamsSchema = z.object({
   center: CoordinatesSchema,
   zoom: z.number().min(0).max(20).default(12),
@@ -240,7 +254,9 @@ export const StaticMapParamsSchema = z.object({
   height: z.number().min(1).max(2048).default(600),
   routeGeometry: z.string().optional(), // Encoded polyline or GeoJSON LineString
   pins: z.array(PinSchema).optional(), // POI markers with optional labels
-  format: z.enum(['png', 'jpeg']).default('png'),
+  pinStyle: StaticPinStyleSchema.optional(),
+  pinLabelPreset: z.enum(['default', 'highContrast']).default('default'),
+  format: z.enum(['png']).default('png'),
 });
 
 export type StaticMapParams = z.infer<typeof StaticMapParamsSchema>;
@@ -249,12 +265,43 @@ export const StaticMapResultSchema = z.object({
   success: z.literal(true),
   data: z.object({
     imageBase64: z.string(), // Base64-encoded image
-    contentType: z.string(), // "image/png" or "image/jpeg"
+    contentType: z.string(), // "image/png"
     sizeBytes: z.number(),
+    metadata: z
+      .object({
+        requestedPinLabelPreset: z.enum(['default', 'highContrast']),
+        effectivePinLabelPreset: z.enum(['default', 'highContrast']),
+        fallbackApplied: z.boolean().optional(),
+        fallbackStrategy: z.string().optional(),
+        labelNormalizationApplied: z.boolean().optional(),
+        labelNormalizationCount: z.number().optional(),
+        labelNormalizationRules: z.array(z.string()).optional(),
+        requestedPinStyle: StaticPinStyleSchema.optional(),
+        effectivePinStyle: StaticPinStyleSchema.optional(),
+        warnings: z.array(z.string()).optional(),
+      })
+      .optional(),
   }),
 });
 
 export type StaticMapResult = z.infer<typeof StaticMapResultSchema>;
+
+// ============================================================================
+// JSON-RPC RESULT METADATA (Client-facing MCP envelope metadata)
+// ============================================================================
+
+export const ServiceResponseMetadataSchema = z.object({
+  version: z.string(),
+  build: z.object({
+    identifier: z.string(),
+    identifierSource: z.enum(['imageDigest', 'commit', 'unknown']),
+    commit: z.string().optional(),
+    imageDigest: z.string().optional(),
+  }),
+  source: z.literal('jsonrpc-result'),
+});
+
+export type ServiceResponseMetadata = z.infer<typeof ServiceResponseMetadataSchema>;
 
 // ============================================================================
 // AZURE MAPS API RAW RESPONSE TYPES (Internal use only)

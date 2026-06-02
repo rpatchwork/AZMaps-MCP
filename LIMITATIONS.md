@@ -9,13 +9,14 @@ This document describes known limitations, deferred features, and documented edg
 
 ## V1.0 Scope
 
-AZMaps-MCP V1.0 provides **7 basic primitive operations** for geospatial workflows:
+AZMaps-MCP V1.0 provides **8 basic primitive operations** for geospatial workflows:
 - ✅ Geocoding (single and batch)
 - ✅ Reverse geocoding
 - ✅ POI search
 - ✅ Route calculation
 - ✅ Timezone lookup
 - ✅ Static map rendering
+- ✅ Locked HTML map generation for large overlays
 
 **V1.0 does NOT include:**
 - Advanced routing features (traffic, tolls, alternative routes)
@@ -105,6 +106,71 @@ az containerapp revision restart \
 **Status:** Process improvement, not a code fix
 
 **Why:** Semantic versioning is a best practice. Using `:latest` in production requires manual intervention.
+
+---
+
+### 5. Static Pin Label High-Contrast Styling (Fallback Mode)
+
+**Issue:** Azure Maps static map rendering still does not expose full typography/halo controls for pin labels.
+
+**Current Behavior:**
+- `maps_render_static_map` supports `pinLabelPreset` with `default | highContrast`
+- `maps_render_static_map` supports additive `pinStyle` controls for native static modifiers:
+  - `labelAnchor`, `labelSize`, `labelColor`, `pinColor`, `pinScale`, `pinOpacity`
+- `default` preserves existing behavior
+- `highContrast` uses deterministic fallback: normalize whitespace and uppercase label text
+- Labels are normalized before URL encoding for deterministic token formatting (trim whitespace, collapse internal whitespace, replace `|` with `/`, replace `'` with `"`)
+- Normalization/fallback signals are returned in `data.metadata` (`fallbackApplied`, `warnings`, `labelNormalizationApplied`, `labelNormalizationCount`, `requestedPinStyle`, `effectivePinStyle`)
+
+**Impact:** Label readability improves in many scenarios with pin style modifiers, but this is still not equivalent to full visual contrast styling (for example, background halo, text stroke, or full font-family controls).
+
+**Workaround:**
+- Use short, clear labels
+- Use `pinStyle` to apply high-contrast color, size, and opacity combinations
+- Prefer `maps_generate_locked_html` for advanced styling control when presentation quality is critical
+
+**Status:** Documented; full native styling remains dependent on Azure Maps static rendering capabilities
+
+**Why:** This preserves backward compatibility while providing a safe and explicit MVP control for readability.
+
+---
+
+### 7. Version Metadata Source Can Be Environment-Dependent
+
+**Issue:** Client-visible build metadata in JSON-RPC `result._meta` depends on deployment environment variables.
+
+**Current Behavior:**
+- `result._meta.version` is always provided.
+- `result._meta.build.identifier` prefers image digest, then commit, then runtime revision context (`runtime:<revision-or-hostname>`), then `unknown`.
+- `result._meta.build.identifierSource` is `imageDigest`, `commit`, or `unknown`.
+
+**Impact:** In local/dev runs without build metadata env vars, identifier source may be `unknown`; however identifier may still include runtime context.
+
+**Workaround:** Set one of the following in runtime environment:
+- `IMAGE_DIGEST`, `BUILD_DIGEST`, `CONTAINER_IMAGE_DIGEST`, or `OCI_IMAGE_DIGEST` (preferred)
+- `BUILD_COMMIT`, `GIT_COMMIT`, `COMMIT_SHA`, `SOURCE_COMMIT`, `BUILD_SOURCEVERSION`, or `GITHUB_SHA`
+- `CONTAINER_IMAGE` or `AZURE_CONTAINER_APP_IMAGE` with an embedded `@sha256:...` digest
+
+**Status:** Documented behavior; production deployments should always set at least commit metadata.
+
+---
+
+### 6. Static Map JPEG Not Supported (PNG Contract)
+
+**Issue:** The static map tool contract is PNG-only.
+
+**Current Behavior:**
+- `maps_render_static_map` supports only `format: "png"`
+- Requests specifying `format: "jpeg"` return `INVALID_INPUT` with guidance to use PNG
+
+**Impact:** Clients expecting JPEG output must switch to PNG decoding and storage.
+
+**Workaround:**
+- Request PNG output and, if needed, convert PNG to JPEG client-side after receiving the base64 payload
+
+**Status:** Documented contract behavior for deterministic interoperability
+
+**Why:** Azure Maps static render behavior for JPEG is not reliable in this implementation path. PNG-only avoids ambiguous behavior and keeps responses deterministic.
 
 ---
 

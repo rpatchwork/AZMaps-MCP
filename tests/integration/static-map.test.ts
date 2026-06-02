@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest';
 import { AzureMapsClient } from '../../src/lib/azure-maps-client.js';
+import { ErrorCode } from '../../src/lib/errors.js';
 
 const API_KEY = process.env.AZURE_MAPS_API_KEY;
 const SKIP_INTEGRATION = !API_KEY;
@@ -272,10 +273,86 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Static Map', () => {
       expect(result.data.imageBase64).toBeTruthy();
       expect(result.data.sizeBytes).toBeGreaterThan(0);
     });
+
+    it('should return fallback metadata for highContrast with routeGeometry and mixed pins', async () => {
+      const routeGeometry = JSON.stringify({
+        type: 'LineString',
+        coordinates: [
+          [-103.70781, 41.82859],
+          [-104.55762, 42.20348],
+          [-106.32521, 42.85724],
+          [-108.21079, 43.6506],
+        ],
+      });
+
+      const result = await client.renderStaticMap({
+        center: { latitude: 42.739355, longitude: -105.965204 },
+        zoom: 7,
+        width: 640,
+        height: 400,
+        routeGeometry,
+        pinLabelPreset: 'highContrast',
+        pins: [
+          { latitude: 41.8285904, longitude: -103.707807, label: 'Start Point' },
+          { latitude: 42.20348, longitude: -104.55762 },
+          { latitude: 43.6505995, longitude: -108.210787, label: 'Hotel & Spa #2' },
+        ],
+        format: 'png',
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data.imageBase64).toBeTruthy();
+      expect(result.data.sizeBytes).toBeGreaterThan(0);
+      expect(result.data.metadata?.requestedPinLabelPreset).toBe('highContrast');
+      expect(result.data.metadata?.effectivePinLabelPreset).toBe('highContrast');
+      expect(result.data.metadata?.fallbackApplied).toBe(true);
+      expect(result.data.metadata?.warnings?.length ?? 0).toBeGreaterThan(0);
+    });
+
+    it('should render labeled pins with explicit pinStyle formatting controls', async () => {
+      const result = await client.renderStaticMap({
+        center: { latitude: 47.6134, longitude: -122.3407 },
+        zoom: 13,
+        width: 800,
+        height: 600,
+        pins: [
+          { latitude: 47.6062, longitude: -122.3321, label: '1 Yellowstone' },
+          { latitude: 47.6205, longitude: -122.3493, label: '2 Old Faithful' },
+        ],
+        pinStyle: {
+          labelAnchor: '15 50',
+          labelSize: 12,
+          labelColor: 'FFFFFF',
+          pinColor: '003C62',
+          pinOpacity: 0.9,
+          pinScale: 1.1,
+        },
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data.imageBase64).toBeTruthy();
+      expect(result.data.sizeBytes).toBeGreaterThan(0);
+      expect(result.data.metadata?.requestedPinStyle).toEqual({
+        labelAnchor: '15 50',
+        labelSize: 12,
+        labelColor: 'FFFFFF',
+        pinColor: '003C62',
+        pinOpacity: 0.9,
+        pinScale: 1.1,
+      });
+      expect(result.data.metadata?.effectivePinStyle).toEqual({
+        labelAnchor: '15 50',
+        labelSize: 12,
+        labelColor: 'FFFFFF',
+        pinColor: '003C62',
+        pinOpacity: 0.9,
+        pinScale: 1.1,
+      });
+    });
   });
 
   describe('Edge Cases: Large Route (Cross-Country)', () => {
-    it('should generate map with cross-country route', async () => {
+    it('should reject cross-country route overlay when geometry exceeds URL limit', async () => {
       const route = await client.calculateRoute({
         waypoints: [
           { latitude: 47.6062, longitude: -122.3321 }, // Seattle
@@ -284,7 +361,7 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Static Map', () => {
         outputLevel: 'full',
       });
 
-      const mapResult = await client.renderStaticMap({
+      const oversizedRouteRequest = client.renderStaticMap({
         center: { latitude: 42, longitude: -95 }, // Midpoint
         zoom: 5,
         width: 1024,
@@ -292,8 +369,30 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Static Map', () => {
         routeGeometry: route.data.geometry,
       });
 
-      expect(mapResult.success).toBe(true);
-      expect(mapResult.data.imageBase64).toBeTruthy();
+      await expect(oversizedRouteRequest).rejects.toMatchObject({
+        code: ErrorCode.OVERLAY_TOO_LARGE,
+        retryable: false,
+        details: expect.objectContaining({
+          pinCount: 0,
+          urlLimit: 4096,
+          maxRecommendedPoints: 100,
+        }),
+      });
+
+      try {
+        await oversizedRouteRequest;
+      } catch (error: any) {
+        expect(error.message).toContain('Route overlay exceeds Azure Maps URL limit');
+        expect(error.details.routePointCount).toBeGreaterThan(
+          error.details.maxRecommendedPoints
+        );
+        expect(error.details.estimatedUrlLength).toBeGreaterThan(
+          error.details.urlLimit
+        );
+        expect(error.details.suggestions).toContain(
+          'Break route into multiple map segments'
+        );
+      }
     });
   });
 
@@ -308,14 +407,16 @@ describe.skipIf(SKIP_INTEGRATION)('Integration: Static Map', () => {
       expect(result.data.contentType).toBe('image/png');
     });
 
-    it('should generate JPEG format', async () => {
-      const result = await client.renderStaticMap({
-        center: { latitude: 47.6062, longitude: -122.3321 },
-        format: 'jpeg',
+    it('should reject JPEG format with INVALID_INPUT guidance', async () => {
+      await expect(
+        client.renderStaticMap({
+          center: { latitude: 47.6062, longitude: -122.3321 },
+          format: 'jpeg',
+        } as any)
+      ).rejects.toMatchObject({
+        code: ErrorCode.INVALID_INPUT,
+        retryable: false,
       });
-
-      expect(result.success).toBe(true);
-      expect(result.data.contentType).toBe('image/jpeg');
     });
   });
 

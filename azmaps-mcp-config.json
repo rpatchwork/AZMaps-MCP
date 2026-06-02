@@ -78,18 +78,48 @@
           },
           {
             "name": "maps_render_static_map",
-            "description": "Generate static map image with markers and paths",
+            "description": "Generate static map image with pins and optional route overlay",
             "category": "rendering",
             "example": {
               "center": {"latitude": 47.6205, "longitude": -122.3493},
               "zoom": 12,
               "width": 800,
               "height": 600,
-              "markers": [
+              "pins": [
                 {
                   "latitude": 47.6205,
                   "longitude": -122.3493,
                   "label": "Start"
+                }
+              ]
+            }
+          },
+          {
+            "name": "maps_generate_locked_html",
+            "description": "Generate locked HTML map output for large or complex routes",
+            "category": "rendering",
+            "example": {
+              "title": "PNW Family Road Trip 2026",
+              "routeCoordinates": [
+                [47.6062, -122.3321],
+                [45.5152, -122.6784],
+                [37.7749, -122.4194]
+              ],
+              "markers": [
+                {
+                  "latitude": 47.6062,
+                  "longitude": -122.3321,
+                  "label": "Seattle Start"
+                },
+                {
+                  "latitude": 45.5152,
+                  "longitude": -122.6784,
+                  "label": "Portland Stop"
+                },
+                {
+                  "latitude": 37.7749,
+                  "longitude": -122.4194,
+                  "label": "San Francisco End"
                 }
               ]
             }
