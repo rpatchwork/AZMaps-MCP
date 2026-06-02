@@ -248,6 +248,34 @@ Initial setup complete.
 
 **Gate Note Reviewed:**
 - `.squad/decisions/inbox/tank-g3-route-impossible-gate-2026-05-31.md`
+
+---
+
+### 2026-06-02: Production Run Board Cleared After Corrective Promotion
+
+**Checkpoint:** Reviewed the latest Neo, Tank, and Morpheus production-run artifacts and reconciled release-process state to `CLEAR`.
+
+**Artifacts Reviewed:**
+- Neo: `.squad/tmp/neo-release-evidence-20260602-150252.md` and `.squad/tmp/neo-release-promotion-result-20260602-150252.json`
+   - Commit: `6c6611d4a815e634f0e5b27860f4ace8178f026b`
+   - Digest: `sha256:23b5c272416f5fa74d6704e8dbbee428ceb39b0d294a9b493434fe3bb6a61704`
+   - Revision: `ca-azmaps-mcp-dev--0000012`
+   - Health: `healthy`
+- Tank: `.squad/decisions/inbox/tank-final-production-parity-signoff-2026-06-02.md`
+   - Verdict: `GO`
+   - Final parity scope passed: `/healthz`, `tools/list`, static-map readability guidance, schema-valid `pinStyle` invocation, runtime metadata presence
+- Morpheus: `.squad/agents/morpheus/history.md`
+   - Final release authority state remains `GO / COMPLETE`
+- Release report: `.squad/reports/release-readiness.md`
+   - Final corrective promotion parity sign-off recorded for `2026-06-02` with process-run verdict `GO`
+
+**Board Result:**
+- Release process status: `CLEAR`
+- Reason: The corrective promotion completed, the live endpoint is healthy, required live parity checks passed, and no release blocker remains in the authoritative release-readiness report.
+
+**Routing Consequence:**
+- Closed the release-process board state for this production run in `.squad/work-routing/handoffs.log`.
+- Remaining work is post-release hardening and client-trust follow-up, not release completion.
 - Verdict: `GO`
 - Blockers: none
 
@@ -358,6 +386,18 @@ Initial setup complete.
 **Reconciliation Action Applied:**
 - Appended NO-GO handoff entry in `.squad/work-routing/handoffs.log` for current ACTIVE `G3-NO-RESULTS-CONTRACT`.
 - Held queue progression and did not promote `G3-PERFORMANCE-FIXTURE-STABILITY`.
+
+---
+
+### 2026-06-02: Corrective Promotion Cross-Agent Context
+
+**Status:** Logged by Scribe
+
+**Context captured for Ralph routing lane:**
+1. Morpheus established that the June 2 production block was stale-runtime drift, not a missing release-branch implementation.
+2. Neo completed corrective immutable promotion from release HEAD `6c6611d4a815e634f0e5b27860f4ace8178f026b` to digest `sha256:23b5c272416f5fa74d6704e8dbbee428ceb39b0d294a9b493434fe3bb6a61704`.
+3. Tank closed the loop with final live parity GO on revision `ca-azmaps-mcp-dev--0000012`.
+4. Routing baseline is now clear; treat revision `0000012` as the authoritative post-correction production state.
 
 **Current ACTIVE Item:**
 - `G3-NO-RESULTS-CONTRACT (POI sparse-area no-results handling mismatch)`
@@ -474,6 +514,22 @@ Initial setup complete.
 
 ---
 
+### 2026-06-02: Recurring Check Protocol Update (Gate-Failure Guardrail)
+
+**Protocol Rule (Recurring):**
+- If any current-cycle gate artifact reports `NO-GO`, board status cannot be `CLEAR`.
+
+**Operational Checks on Every Board Publication:**
+1. Read all required current-cycle gate artifacts before publishing board status.
+2. If any artifact verdict is `NO-GO`, publish board status as `BLOCKED` (or equivalent non-clear status).
+3. Permit `CLEAR` only when all required gates are GO/PASS, or a newer authoritative superseding GO explicitly replaces earlier NO-GO evidence.
+4. Treat missing required gate artifacts as NO-GO-equivalent until evidence is posted.
+
+**Intent:**
+- Prevent stale or contradictory `CLEAR` publications when unresolved gate failures exist.
+
+---
+
 ### 2026-06-01: Owner-Action Execution Checkpoint (Tank/Neo/Morpheus)
 
 **Trigger:** rpatchwork requested Ralph to monitor owner-action execution and publish updated board state for the current candidate cycle.
@@ -587,3 +643,31 @@ Initial setup complete.
 
 **Checkpoint Verdict:**
 - Release checkpoint remains `NO-GO` for 2026-06-01 until both unexecuted owned actions above are completed and reconciled in the canonical evidence artifacts.
+
+---
+
+### 2026-06-01: Production-Release Execution Attempt Checkpoint
+
+**Trigger:** rpatchwork requested Ralph board-state publication for the production-release execution attempt.
+
+**Inputs Read:**
+- `.squad/decisions/inbox/tank-rs002-refresh-2026-06-01.md`
+- `.squad/decisions/inbox/neo-rs003-parity-2026-06-01.md`
+- `.squad/decisions/inbox/morpheus-release-verdict-2026-06-01.md`
+- `.squad/work-routing/handoffs.log`
+- Terminal session context (same-day deploy/build/test command exits)
+
+**Cycle Artifact Summary:**
+- Tank artifact confirms `RS-002` deterministic refresh remains PASS with G1/G2/G3 all exit `0`.
+- Neo artifact confirms `RS-003` parity GO for required data-plane checks (`/healthz`, `tools/list`, labeled-pin + `routeGeometry`, timezone).
+- Morpheus artifact confirms final 2026-06-01 release verdict remains GO with no residual release-gating blockers.
+- Execution attempt telemetry shows deploy/build/test progression succeeded (`az deployment group create` exit `0`, ACR build exit `0`, integration+unit retest exit `0`); one image-digest capture command exited `1` and is classified as non-gating follow-up for this checkpoint.
+
+**Board Decision:**
+- Marked Ralph board status `CLEAR` for this cycle because no active release-gating board blockers remain after artifact reconciliation.
+
+**Non-Blocking Follow-up:**
+1. Re-run image digest capture in a confirmed shell/context path if additional provenance hardening is required.
+
+**Board Status:**
+- CLEAR

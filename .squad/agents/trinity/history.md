@@ -2137,3 +2137,29 @@ if (pinsValue) url += `&pins=${pinsValue}`;  // Manual append with %20 preserved
 - Supports AD-006 (Continue with Codebase)
 - Validates AD-002 (Node.js/TypeScript)
 - Informs Sprint 001 planning (health probes, logging, parameters work items)
+
+---
+
+### 2026-06-01: Version Metadata + Static Pin Contract Increment
+
+**Status:** ✅ Complete
+**Scope:** Additive contract update for production release cycle
+
+**Implementation context:**
+1. Added backward-compatible JSON-RPC success metadata under `result._meta` (initialize/tools/list/tools/call).
+2. Completed static-pin contract closure with deterministic label normalization and explicit normalization/fallback metadata signaling.
+3. Preserved existing consumer payload behavior (no breaking response-shape change).
+
+**Validation handoff context:**
+- Tank rerun gates passed; Neo promoted the tested increment by immutable digest.
+
+### 2026-06-02: Sprint Wakeup Cross-Agent Context
+
+**Status:** Logged by Scribe
+
+**Context captured for Trinity implementation lane:**
+1. Client-visible runtime metadata resolution hardening was accepted with additive-only JSON-RPC compatibility preserved.
+2. MCP client docs were aligned to parse `result._meta` from `tools/call` and to handle fallback semantics when source remains `unknown`.
+3. Sprint 002 alignment assigns Trinity to contract/documentation quality gates (`S2-G5` and shared `S2-G3`/`S2-G6` concerns).
+4. Cross-agent dependency: Neo provenance discipline and Tank audit rigor are now explicit release-surface guardrails for Trinity-delivered contract updates.
+

@@ -1,5 +1,15 @@
 # Sprint 001 — V1 Launch (REFOCUSED)
 
+## Transition Note (2026-06-02)
+
+Sprint 001 release objectives are complete and this plan is now historical for active execution.
+
+Active next-sprint execution is tracked in:
+- `.squad/planning/sprint-002-release-hardening-and-client-trust.md`
+- `.squad/reports/sprint-002-kickoff-2026-06-02.md`
+
+All new owner routing and acceptance-gate tracking should be recorded under Sprint 002 artifacts.
+
 **Sprint Duration:** 2026-05-22 to 2026-06-05 (2 weeks)  
 **Sprint Goal:** Deploy operational MCP service that other agents can discover and call  
 **Created:** 2026-05-22  

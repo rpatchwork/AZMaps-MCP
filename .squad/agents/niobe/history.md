@@ -863,3 +863,13 @@ All future Azure Maps specifications from Niobe will include:
 - Test evidence (file paths, response sizes, visual confirmation)
 
 **Deliverable:** `.squad/decisions/inbox/niobe-static-map-pin-live-validation.md`
+
+### 2026-06-02: Sprint Wakeup Cross-Agent Context
+
+**Status:** Logged by Scribe
+
+**Context captured for Niobe geospatial lane:**
+1. Additive static-map `pinStyle` controls are approved for readability improvements (`labelAnchor`, `labelSize`, `labelColor`, `pinColor`, `pinScale`, `pinOpacity`).
+2. Deterministic normalization and transparency metadata are now required (`requestedPinStyle`, `effectivePinStyle`, normalization warnings).
+3. Existing `pinLabelPreset` compatibility remains intact; this is an additive contract extension only.
+4. Explicit boundary retained: halo/stroke/background typography controls remain unsupported in this Azure Maps static rendering path.

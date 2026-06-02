@@ -8,6 +8,32 @@
 
 ---
 
+## 2026-06-01: Post-Release Runtime Parity PASS
+
+**Status:** ✅ Complete  
+**Scope:** Verify promoted production runtime after Neo completed immutable release promotion
+
+**Runtime under test:**
+- Endpoint: `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`
+- Active revision: `ca-azmaps-mcp-dev--0000009`
+- Promoted digest: `sha256:97517d493e336d6414135be0c5f00d69e75597e5dcf6ab581f64210fc93c9f08`
+
+**Checks passed:**
+1. `GET /healthz`
+2. MCP `tools/list`
+3. `maps_render_static_map` with labeled pins + `routeGeometry`
+4. `maps_get_timezone`
+
+**Verdict:**
+- Runtime parity: **PASS**
+- Release action handoff to Morpheus: **GO allowed**
+
+**Cross-agent context:**
+- This supersedes the earlier post-block verification as the final tester checkpoint for the completed release cycle.
+- Source artifact: `.squad/decisions/inbox/tank-production-parity-post-release-2026-06-01.md`
+
+---
+
 ## 2026-05-21: VALUE ASSESSMENT — Route Overlay vs V1 Ship Decision
 
 **Context:** After 7+ iterations without resolving route overlay, Brady (PM) requested user value assessment from testing perspective.
@@ -1067,3 +1093,40 @@ const pins = params.pins?.map((p) => `default||${p.longitude} ${p.latitude}`).jo
 ---
 
 **Full History:** See history-archive.md (810 lines, 38079 bytes)
+
+---
+
+## 2026-06-01: Versioning + Pin-Format Cycle Gate Rerun
+
+**Status:** ✅ Complete
+**Scope:** Deterministic rerun for additive metadata + static-pin contract increment
+
+**Gate outcome:**
+1. `npm run test:required --silent` -> PASS (`0`)
+2. Static-map labeled-pin edge gate -> PASS (`0`)
+3. Metadata/pin-related unit gates (`mcp-http`, `azure-maps-client`, `types`) -> PASS (`0`)
+
+**Cycle handoff:**
+- Release recommendation to Neo: GO.
+- Prior SF->LA integration tolerance blocker recorded as resolved in this cycle evidence.
+
+## 2026-06-02: Sprint Wakeup Cross-Agent Context
+
+**Status:** Logged by Scribe
+
+**Context captured for Tank validation/audit lane:**
+1. Copilot enablement audit findings were ratified as contract-quality guidance for runtime tools and client docs.
+2. Tool inventory and parameter drift corrections were accepted as required hygiene to protect agent usability.
+3. Explicit parsing guidance (JSON text vs raw HTML payload modes) is now part of deterministic client validation expectations.
+4. Sprint 002 alignment confirms Tank ownership for deterministic gates and audit-evidence quality (`S2-G2`, `S2-G4`, `S2-G6`).
+
+## 2026-06-02: Corrective Promotion Cross-Agent Context
+
+**Status:** Logged by Scribe
+
+**Context captured for Tank validation lane:**
+1. Morpheus established the failed parity checkpoint as stale-runtime drift, not missing release-branch code.
+2. Neo's corrective promotion advanced production to revision `ca-azmaps-mcp-dev--0000012` on digest `sha256:23b5c272416f5fa74d6704e8dbbee428ceb39b0d294a9b493434fe3bb6a61704`.
+3. Final independent live parity returned GO once `tools/list` exposed `pinStyle` and `tools/call` returned runtime metadata on the corrected endpoint.
+4. Remaining metadata hardening is limited to `identifierSource=unknown`, which is recorded as non-blocking follow-up.
+
