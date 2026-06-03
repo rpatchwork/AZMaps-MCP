@@ -7,6 +7,7 @@ import {
   POISearchParamsSchema,
   RouteParamsSchema,
   TimezoneParamsSchema,
+  ViewportFitParamsSchema,
   StaticMapParamsSchema,
   StaticMapResultSchema,
   ServiceResponseMetadataSchema,
@@ -326,6 +327,51 @@ describe('Type Validation: TimezoneParamsSchema', () => {
   it('should reject invalid coordinates', () => {
     const invalid = { latitude: 91, longitude: -122.3321 };
     expect(() => TimezoneParamsSchema.parse(invalid)).toThrow();
+  });
+});
+
+describe('Type Validation: ViewportFitParamsSchema', () => {
+  it('should accept coordinates-only payload and apply defaults', () => {
+    const input = {
+      coordinates: [
+        { latitude: 47.6062, longitude: -122.3321 },
+        { latitude: 47.6205, longitude: -122.3493 },
+      ],
+    };
+
+    const result = ViewportFitParamsSchema.parse(input);
+    expect(result.width).toBe(800);
+    expect(result.height).toBe(600);
+    expect(result.padding).toBe(48);
+    expect(result.singlePointZoom).toBe(14);
+  });
+
+  it('should accept routeGeometry as GeoJSON string', () => {
+    const input = {
+      routeGeometry: JSON.stringify({
+        type: 'LineString',
+        coordinates: [
+          [-122.3493, 47.6205],
+          [-122.3321, 47.6062],
+        ],
+      }),
+    };
+
+    expect(() => ViewportFitParamsSchema.parse(input)).not.toThrow();
+  });
+
+  it('should reject payload with neither coordinates nor routeGeometry', () => {
+    expect(() => ViewportFitParamsSchema.parse({})).toThrow();
+  });
+
+  it('should reject minZoom > maxZoom', () => {
+    const invalid = {
+      coordinates: [{ latitude: 47.6062, longitude: -122.3321 }],
+      minZoom: 12,
+      maxZoom: 10,
+    };
+
+    expect(() => ViewportFitParamsSchema.parse(invalid)).toThrow();
   });
 });
 

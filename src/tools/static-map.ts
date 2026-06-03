@@ -10,7 +10,7 @@ import { AzureMapsError, ErrorCode } from '../lib/errors.js';
 export const staticMapTool: Tool = {
   name: 'maps_render_static_map',
   description:
-    'Generate a static map image (PNG) with optional route overlays and optional labeled POI markers. Labels are URL-safe normalized before request encoding (trim, whitespace collapse, pipe replacement, single-quote replacement). Optional pinStyle exposes supported Azure Maps static pin modifiers (label anchor/size/color, pin color/scale/opacity). Use pinLabelPreset="highContrast" for deterministic readability fallback. Returns base64-encoded image data and metadata that signals applied fallback/normalization behaviors.',
+    'Generate a static map image (PNG) with optional route overlays and optional labeled POI markers. Labels are URL-safe normalized before request encoding (trim, whitespace collapse, pipe replacement, single-quote replacement). Optional pinStyle exposes supported Azure Maps static pin modifiers (label anchor/size/color, pin color/scale/opacity). Use pinLabelPreset="highContrast" for deterministic readability fallback. For route- or itinerary-heavy maps, pair with maps_fit_viewport and use its guidance to tune zoom/center/padding before rendering. Returns base64-encoded image data and metadata that signals applied fallback/normalization behaviors.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -50,7 +50,7 @@ export const staticMapTool: Tool = {
       pins: {
         type: 'array',
         description:
-          'Array of map pins. Optional label text is supported per pin. Labels may be normalized for deterministic token formatting; check response metadata for applied normalization details.',
+          'Array of map pins. Optional label text is supported per pin. Labels may be normalized for deterministic token formatting; check response metadata for applied normalization details. If labels collide at target zoom, reduce label density, abbreviate labels, increase viewport padding, or split output into multiple maps.',
         items: {
           type: 'object',
           properties: {
@@ -68,7 +68,7 @@ export const staticMapTool: Tool = {
       pinStyle: {
         type: 'object',
         description:
-          'Optional map-level pin styling modifiers passed to Azure Maps static pins syntax. These controls are additive and do not change existing defaults when omitted.',
+          'Optional map-level pin styling modifiers passed to Azure Maps static pins syntax. These controls are additive and do not change existing defaults when omitted. Typical readability baseline for dense labeled pins: labelAnchor="15 50", labelSize=11-12, pinScale=1.1.',
         properties: {
           labelAnchor: {
             type: 'string',

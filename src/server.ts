@@ -32,6 +32,7 @@ import {
   staticMapTool,
   handleRenderStaticMap,
 } from './tools/static-map.js';
+import { viewportTool, handleFitViewport } from './tools/viewport.js';
 import {
   generateLockedMapTool,
   handleGenerateLockedMap,
@@ -104,6 +105,7 @@ const TOOLS = [
   poiSearchTool,
   routeTool,
   timezoneTool,
+  viewportTool,
   staticMapTool,
   generateLockedMapTool,
 ];
@@ -203,6 +205,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 null,
                 2
               ),
+            },
+          ],
+        };
+
+      case 'maps_fit_viewport':
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(await handleFitViewport(args), null, 2),
             },
           ],
         };
@@ -386,6 +398,10 @@ app.post('/message', async (req, res) => {
 
           case 'maps_get_timezone':
             toolResult = await handleGetTimezone(args, azureMapsClient);
+            break;
+
+          case 'maps_fit_viewport':
+            toolResult = await handleFitViewport(args);
             break;
 
           case 'maps_render_static_map':
