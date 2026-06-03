@@ -1,16 +1,16 @@
 # AZMaps-MCP
 
 [![Status](https://img.shields.io/badge/status-v1.0%20operational-brightgreen)](https://github.com/rpatchwork/AZMaps-MCP)
-[![Tools](https://img.shields.io/badge/tools-8%20primitives-blue)](#features)
+[![Tools](https://img.shields.io/badge/tools-9%20primitives-blue)](#features)
 [![Deployment](https://img.shields.io/badge/deployment-Azure%20Container%20Apps-0078D4)](#deployment)
 
-Model Context Protocol (MCP) server exposing Azure Maps geospatial APIs to AI agents. Provides 8 production-ready primitives for geocoding, routing, POI search, timezone lookup, and map visualization.
+Model Context Protocol (MCP) server exposing Azure Maps geospatial APIs to AI agents. Provides 9 production-ready primitives for geocoding, routing, viewport fitting, POI search, timezone lookup, and map visualization.
 
 **Production Endpoint:** `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`
 
 ## Features
 
-AZMaps-MCP exposes 8 geospatial tools via JSON-RPC 2.0:
+AZMaps-MCP exposes 9 geospatial tools via JSON-RPC 2.0:
 
 1. **`maps_search_address`** — Convert address strings to geographic coordinates
 2. **`maps_batch_geocode`** — Batch geocoding for multi-stop itineraries
@@ -18,10 +18,65 @@ AZMaps-MCP exposes 8 geospatial tools via JSON-RPC 2.0:
 4. **`maps_search_nearby`** — Find points of interest by category and radius
 5. **`maps_calculate_route`** — Calculate driving routes with waypoints
 6. **`maps_get_timezone`** — Get timezone information for coordinates
-7. **`maps_render_static_map`** — Generate static map images with overlays
-8. **`maps_generate_locked_html`** — Generate locked HTML maps for large route overlays
+7. **`maps_fit_viewport`** — Compute viewport center/zoom from route geometry and/or coordinate sets
+8. **`maps_render_static_map`** — Generate static map images with overlays
+9. **`maps_generate_locked_html`** — Generate locked HTML maps for large route overlays
+
+### Static Map Mitigation Defaults
+
+- Use `maps_fit_viewport` first so the server computes stable center/zoom and default 48px padding.
+- For labeled pins, default to `pinLabelPreset: "highContrast"` and keep `pinStyle.labelSize` around 11-12 for dense stop maps.
+- Reduce clipping risk by increasing viewport padding to 64+ when labels are near the map edge.
+- If label collisions remain heavy after fit and style tuning, split into multiple maps or use `maps_generate_locked_html`.
 
 All tools return structured JSON responses with standardized error handling.
+
+### Copilot/Agent Best Practices (Low-Complexity Defaults)
+
+Use these defaults to keep client logic simple and predictable:
+
+- `maps_search_address`: keep `maxResults: 1` unless disambiguation is required.
+- `maps_batch_geocode`: geocode all stops first; repair only failed entries.
+- `maps_reverse_geocode`: convert raw coordinates into human-confirmable location text.
+- `maps_search_nearby`: use `category` (not freeform query fields), start with small radius, then expand radius before broadening category.
+- `maps_calculate_route`: start with `outputLevel: "summary"`; request `"full"` only when geometry/instructions are required.
+- `maps_get_timezone`: query destination and each overnight stop for time-safe itineraries.
+- `maps_fit_viewport`: run before static rendering so center/zoom/padding are server-computed.
+- `maps_render_static_map`: prefer for compact shareable output; apply `pinLabelPreset: "highContrast"` for dense labeled stops.
+- `maps_generate_locked_html`: use when route or marker density makes static overlays fragile.
+
+## Travel Planning Playbooks (Tool-First)
+
+These playbooks are designed for Copilot-style travel assistants serving human users. They use only currently exposed MCP tools and avoid prompt-heavy reasoning patterns.
+
+### 1) Build a multi-stop itinerary
+
+1. `maps_batch_geocode` for all traveler-provided stops.
+2. `maps_calculate_route` with geocoded coordinates (`outputLevel: "summary"` first).
+3. `maps_get_timezone` for destination (and major intermediate stops if crossing regions).
+4. `maps_render_static_map` for shareable itinerary image.
+5. If static overlay is too large, switch to `maps_generate_locked_html`.
+
+### 2) Find nearby services around a stop
+
+1. `maps_search_address` (or itinerary stop coordinates).
+2. `maps_search_nearby` with a specific category and small radius.
+3. If no results, increase radius before changing category.
+4. Optional `maps_render_static_map` with pins for top results.
+
+### 3) Explain "where am I" from coordinates
+
+1. `maps_reverse_geocode` to produce user-facing location text.
+2. `maps_search_nearby` for context (food, transit, parking, etc.).
+3. `maps_get_timezone` for local-time-safe scheduling.
+
+### 4) Prepare a visual artifact for handoff
+
+1. Start with `maps_render_static_map` for compact visual output.
+2. Use labeled pins for key stops only (not every candidate).
+3. Use `maps_generate_locked_html` when route/pin complexity grows.
+
+For full per-tool guidance, see [API-REFERENCE.md](API-REFERENCE.md#copilot-travel-assistant-operating-playbook).
 
 ## MCP Client Usage Model
 
@@ -94,7 +149,7 @@ curl -X POST https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerap
 - **Health Check:** `GET /healthz` — Container health probe
 - **Port:** 3000 (configurable via `PORT` environment variable)
 
-**Why HTTP-only?** SSE streaming transport is deferred to v1.1. All 8 V1 tools are synchronous operations with manageable response sizes (<200KB), making HTTP request-response sufficient for production use.
+**Why HTTP-only?** SSE streaming transport is deferred to v1.1. All 9 V1 tools are synchronous operations with manageable response sizes (<200KB), making HTTP request-response sufficient for production use.
 
 ## Client Version Metadata
 
@@ -238,7 +293,7 @@ AZMaps-MCP/
 │   │   ├── azure-maps-client.ts  # Azure Maps REST API client
 │   │   ├── types.ts           # TypeScript type definitions
 │   │   └── errors.ts          # Standardized error handling
-│   └── tools/                 # 8 MCP tool implementations
+│   └── tools/                 # 9 MCP tool implementations
 ├── tests/
 │   ├── unit/                  # 87 unit tests
 │   ├── integration/           # 73 integration tests
@@ -252,6 +307,7 @@ AZMaps-MCP/
 
 - **[LIMITATIONS.md](LIMITATIONS.md)** — Known issues and deferred features
 - **[ROADMAP.md](ROADMAP.md)** — V1.1 scope and future plans
+- **[TRAVEL-PLANNING-BACKLOG.md](TRAVEL-PLANNING-BACKLOG.md)** — Prioritized next Azure Maps capabilities to expose for travel assistants
 - **[infra/README.md](infra/README.md)** — Deployment guide
 - **[.squad/](/.squad/)** — Team decisions and sprint planning
 

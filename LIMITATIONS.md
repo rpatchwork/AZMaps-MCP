@@ -9,12 +9,13 @@ This document describes known limitations, deferred features, and documented edg
 
 ## V1.0 Scope
 
-AZMaps-MCP V1.0 provides **8 basic primitive operations** for geospatial workflows:
+AZMaps-MCP V1.0 provides **9 basic primitive operations** for geospatial workflows:
 - ✅ Geocoding (single and batch)
 - ✅ Reverse geocoding
 - ✅ POI search
 - ✅ Route calculation
 - ✅ Timezone lookup
+- ✅ Viewport fitting (server-side center/zoom math)
 - ✅ Static map rendering
 - ✅ Locked HTML map generation for large overlays
 

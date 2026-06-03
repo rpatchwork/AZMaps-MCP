@@ -6,7 +6,7 @@ This guide explains how to connect your Clawpilot agent to the AZMaps-MCP servic
 
 ✅ **Operational**  
 🌐 **Endpoint:** `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`  
-🔧 **Tools:** 8 available (geocoding, routing, POI search, timezone, static maps, locked HTML maps)  
+🔧 **Tools:** 9 available (geocoding, routing, viewport fit, POI search, timezone, static maps, locked HTML maps)  
 📋 **Protocol:** MCP JSON-RPC 2.0 over HTTP (with full handshake support)  
 🔐 **Authentication:** None required (server-side API key handling)
 
@@ -81,7 +81,7 @@ Run the included test script to verify all tools work:
 ```
 
 This will test:
-- ✅ Tool discovery (lists all 8 tools)
+- ✅ Tool discovery (lists all 9 tools)
 - ✅ Geocoding (Microsoft campus address)
 - ✅ Routing (Space Needle → Pike Place Market)
 - ✅ Timezone lookup (Seattle coordinates)
@@ -98,8 +98,19 @@ This will test:
 | **maps_search_nearby** | Find nearby POIs | "coffee shop" near coordinates |
 | **maps_calculate_route** | Multi-waypoint routing | [start, waypoint1, end] |
 | **maps_get_timezone** | Timezone info for coordinates | 47.6205, -122.3493 |
+| **maps_fit_viewport** | Compute center/zoom from routeGeometry and/or coordinates | route output + stop pins |
 | **maps_render_static_map** | Generate static map image | center, zoom, pins, routeGeometry |
 | **maps_generate_locked_html** | Generate locked HTML map for large routes | title, routeCoordinates, markers |
+
+### Recommended Agent Flow For Labeled Route Maps
+
+1. Call `maps_calculate_route` with `outputLevel: "full"`.
+2. Call `maps_fit_viewport` using `routeGeometry` and any extra stop coordinates.
+3. Call `maps_render_static_map` with the returned `center`/`zoom` and keep defaults aligned with mitigation guidance:
+  - `padding`: start at 48, increase to 64+ near map edges.
+  - `pinLabelPreset`: `highContrast`.
+  - `pinStyle.labelSize`: 11-12 for dense maps.
+4. If clipping/collision remains high, split output into multiple static maps or use `maps_generate_locked_html`.
 
 ---
 
@@ -150,6 +161,34 @@ Responses follow MCP content format:
 
 - Use `maps_render_static_map` for normal static imagery and moderate overlays.
 - Use `maps_generate_locked_html` for large/complex routes (especially 100+ waypoints) or when static-map overlay/token limits are a risk.
+
+### Copilot-Safe Defaults (Per Exposed Tool)
+
+- `maps_search_address`: set `maxResults: 1` unless disambiguation is explicitly needed.
+- `maps_batch_geocode`: process all trip stops in one call and only re-prompt failed addresses.
+- `maps_reverse_geocode`: use for traveler-facing place confirmation from coordinates.
+- `maps_search_nearby`: pass `category` plus bounded `radius`; increase radius before changing category.
+- `maps_calculate_route`: default `outputLevel: "summary"`; use `"full"` only when rendering geometry or instructions.
+- `maps_get_timezone`: query destination and overnight stops for scheduling safety.
+- `maps_fit_viewport`: use before static map rendering to avoid client-side fit math.
+- `maps_render_static_map`: first-choice visual output for normal route/pin density.
+- `maps_generate_locked_html`: fallback for high-complexity or large waypoint overlays.
+
+### Travel-Planning Assistant Behavior (Practical Defaults)
+
+Use these defaults to keep travel conversations simple for human users while staying tool-first.
+
+1. Resolve all stops first with `maps_batch_geocode` (or `maps_search_address` for one-off edits).
+2. Compute trip with `maps_calculate_route` at `outputLevel: "summary"`.
+3. Add local-time context using `maps_get_timezone` for destination and overnight stops.
+4. Offer visual with `maps_render_static_map` first.
+5. Switch to `maps_generate_locked_html` only when route/pin complexity exceeds static-map practicality.
+
+Operational constraints:
+- Keep POI discovery targeted: one category + bounded radius per call.
+- Increase `radius` before broadening category terms.
+- Keep result counts low to preserve relevance and response clarity.
+- Ask follow-up questions only for failed/ambiguous stops, not the whole itinerary.
 
 ---
 

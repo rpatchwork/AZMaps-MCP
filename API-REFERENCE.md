@@ -3,13 +3,13 @@
 **Version:** 1.0.0  
 **Protocol:** JSON-RPC 2.0 over HTTP  
 **Base URL:** `https://ca-azmaps-mcp-dev.graysand-f7f65db5.eastus.azurecontainerapps.io`  
-**Last Updated:** 2026-06-01
+**Last Updated:** 2026-06-02
 
 ---
 
 ## Overview
 
-This document provides a complete reference for all 8 MCP tools in the Azure Maps MCP Server. Each tool follows the Model Context Protocol (MCP) specification and wraps Azure Maps Gen2 REST APIs or Azure Maps Web SDK rendering.
+This document provides a complete reference for all 9 MCP tools in the Azure Maps MCP Server. Each tool follows the Model Context Protocol (MCP) specification and wraps Azure Maps Gen2 REST APIs or Azure Maps Web SDK rendering.
 
 ### Tool Discovery
 
@@ -37,6 +37,7 @@ To discover all available tools, send a `tools/list` request:
       {"name": "maps_search_nearby", "description": "...", "inputSchema": {...}},
       {"name": "maps_calculate_route", "description": "...", "inputSchema": {...}},
       {"name": "maps_get_timezone", "description": "...", "inputSchema": {...}},
+      {"name": "maps_fit_viewport", "description": "...", "inputSchema": {...}},
       {"name": "maps_render_static_map", "description": "...", "inputSchema": {...}},
       {"name": "maps_generate_locked_html", "description": "...", "inputSchema": {...}}
     ],
@@ -101,6 +102,53 @@ Client parsing note:
 
 - For most tools, `result.content[0].text` is JSON text containing `{ success, data }` or `{ success, error }`.
 - `maps_generate_locked_html` is the exception and returns raw HTML text in `result.content[0].text`.
+
+### Copilot Travel Assistant Operating Playbook
+
+This section is optimized for a Copilot travel-planning assistant and intentionally stays tool-first.
+
+#### Workflow A: Traveler request -> route + visual
+
+1. Call `maps_batch_geocode` for all stops in one request.
+2. If any stop fails, ask only for that stop to be clarified; do not re-ask all stops.
+3. Call `maps_calculate_route` with `outputLevel: "summary"` for first response speed.
+4. If you need a map visual, call `maps_fit_viewport` with route geometry and/or stop coordinates.
+5. Call `maps_render_static_map` using returned center/zoom.
+6. If static output becomes too complex (many pins/long route), call `maps_generate_locked_html`.
+
+#### Workflow B: Stay/food/parking around a planned stop
+
+1. Use stop coordinates from itinerary context (or geocode once with `maps_search_address`).
+2. Call `maps_search_nearby` with a concrete category and constrained radius.
+3. If empty result, increase radius before widening category terms.
+
+#### Workflow C: Time-safe planning across regions
+
+1. Call `maps_get_timezone` for destination coordinates.
+2. For cross-region itineraries, call timezone for each overnight stop.
+3. Present local-time interpretation in assistant text, not raw UTC-only times.
+
+#### Per-Tool Operating Tips (Concise)
+
+| Tool | Use in Travel Assistant | Operating Tip |
+|------|-------------------------|---------------|
+| `maps_search_address` | Resolve single ambiguous stop | Use `countryFilter` when city names are duplicated globally. |
+| `maps_batch_geocode` | Normalize complete stop list | Treat partial failures as expected; repair only failed items. |
+| `maps_reverse_geocode` | Human-readable location from GPS | Use for confirmation text before searching nearby POIs. |
+| `maps_search_nearby` | Hotels, food, transit, parking | Tune `radius` first; keep `maxResults` low (5-10) for relevance. |
+| `maps_calculate_route` | Duration/distance and route shape | Start with `summary`; request `full` only if geometry/instructions are needed. |
+| `maps_get_timezone` | Arrival/departure local-time correctness | Query per overnight stop to avoid DST/timezone mistakes. |
+| `maps_fit_viewport` | Server-computed center/zoom for route visuals | Run before static map rendering to avoid client viewport math and clipping drift. |
+| `maps_render_static_map` | Fast, shareable visual artifact | Keep pins focused on committed stops, not all candidates. |
+| `maps_generate_locked_html` | Large/complex itinerary visualization | Preferred fallback when static overlay size/complexity is a risk. |
+
+#### Minimal Decision Rules
+
+- Prefer fewer tool calls with richer arguments over repetitive single-item calls.
+- Keep assistant prompts simple; push operational logic into predictable tool sequence.
+- Avoid using `maps_calculate_route` with `outputLevel: "full"` unless route geometry/instructions are explicitly required.
+- For route visuals, prefer the sequence `maps_calculate_route` -> `maps_fit_viewport` -> `maps_render_static_map`.
+- When both map tools are viable, start with `maps_render_static_map` and escalate to `maps_generate_locked_html` only for complexity.
 
 ---
 
@@ -808,7 +856,152 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
 
 ---
 
-## 7. maps_render_static_map
+## 7. maps_fit_viewport
+
+**Purpose:** Compute viewport center and zoom from route geometry and/or explicit coordinates so agents can render static maps without client-side fit math. Includes server-side operating guidance for padding defaults and static pin label readability mitigation.
+
+**Engine:** Server-side Web Mercator fit calculation (no external Azure call).
+
+### MCP Schema
+
+```json
+{
+  "name": "maps_fit_viewport",
+  "description": "Compute map center and zoom from routeGeometry and/or coordinate sets. Defaults include 48px padding and guidance for static pin readability/collision mitigation.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "coordinates": {
+        "type": "array",
+        "description": "Optional explicit coordinates to include in fit",
+        "items": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+            "longitude": { "type": "number", "minimum": -180, "maximum": 180 }
+          },
+          "required": ["latitude", "longitude"]
+        },
+        "minItems": 1
+      },
+      "routeGeometry": {
+        "description": "Optional GeoJSON LineString object or JSON string (e.g., from maps_calculate_route outputLevel=full)",
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string", "enum": ["LineString"] },
+              "coordinates": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": { "type": "number" },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1
+              }
+            },
+            "required": ["type", "coordinates"]
+          }
+        ]
+      },
+      "width": { "type": "number", "minimum": 1, "maximum": 2048, "default": 800 },
+      "height": { "type": "number", "minimum": 1, "maximum": 2048, "default": 600 },
+      "padding": { "type": "number", "minimum": 0, "maximum": 400, "default": 48 },
+      "minZoom": { "type": "number", "minimum": 0, "maximum": 20, "default": 0 },
+      "maxZoom": { "type": "number", "minimum": 0, "maximum": 20, "default": 20 },
+      "singlePointZoom": { "type": "number", "minimum": 0, "maximum": 20, "default": 14 }
+    }
+  }
+}
+```
+
+### Request Example
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "tools/call",
+  "params": {
+    "name": "maps_fit_viewport",
+    "arguments": {
+      "routeGeometry": "{\"type\":\"LineString\",\"coordinates\":[[-122.3493,47.6205],[-122.3321,47.6062]]}",
+      "coordinates": [
+        {"latitude": 47.6205, "longitude": -122.3493},
+        {"latitude": 47.6062, "longitude": -122.3321}
+      ],
+      "width": 1024,
+      "height": 768
+    }
+  },
+  "id": 1
+}
+```
+
+### Response Example
+
+```json
+{
+  "success": true,
+  "data": {
+    "center": { "latitude": 47.61335, "longitude": -122.3407 },
+    "zoom": 12,
+    "bounds": {
+      "south": 47.6062,
+      "west": -122.3493,
+      "north": 47.6205,
+      "east": -122.3321,
+      "crossesAntimeridian": false
+    },
+    "viewport": {
+      "width": 1024,
+      "height": 768,
+      "padding": 48,
+      "usableWidth": 928,
+      "usableHeight": 672
+    },
+    "sourceSummary": {
+      "pointCount": 4,
+      "fromRouteGeometry": true,
+      "fromCoordinates": true
+    },
+    "staticMapGuidance": {
+      "recommendedPinLabelPreset": "highContrast",
+      "recommendedPinStyle": {
+        "labelSize": 12,
+        "labelAnchor": "15 50",
+        "pinScale": 1.1
+      },
+      "collisionMitigationTips": [
+        "Use returned center/zoom directly in maps_render_static_map.",
+        "Increase padding to 64+ when labels approach edges.",
+        "For dense stops, keep labelSize around 11-12 and shorten labels.",
+        "Split into multiple maps or use maps_generate_locked_html if overlap remains high."
+      ]
+    }
+  }
+}
+```
+
+### Error Handling
+
+| Error Code | Description | Retryable |
+|------------|-------------|-----------|
+| `INVALID_INPUT` | Neither coordinates nor routeGeometry provided, invalid routeGeometry JSON, or invalid zoom bounds | No |
+
+### Usage Notes
+
+- **Default behavior:** `padding=48`, `width=800`, `height=600`, `singlePointZoom=14`.
+- **Low client complexity:** Pass route output and stop coordinates; server computes fit and mitigation guidance.
+- **Static map integration:** Use `data.center` and `data.zoom` directly with `maps_render_static_map`.
+- **Readability defaults:** Start with `recommendedPinLabelPreset: "highContrast"` and `recommendedPinStyle.labelSize: 12`.
+- **Collision/clipping mitigation:** Increase padding, shorten labels, reduce label count per map, or fall back to locked HTML map output.
+
+---
+
+## 8. maps_render_static_map
 
 **Purpose:** Generate a static map image (PNG) with optional route overlay and POI markers. Optional pin style controls can improve label readability by using supported Azure Maps static pushpin modifiers. Returns base64-encoded image suitable for embedding in documents or displaying to users.
 
@@ -1030,6 +1223,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
   - `png`: Supported output format (recommended for overlays and labels)
   - `jpeg`: Not supported by this tool contract; requests return `INVALID_INPUT`
 - **Route Overlay:** Use `routeGeometry` from `maps_calculate_route` with `outputLevel="full"` to overlay routes
+- **Viewport Fit First:** Use `maps_fit_viewport` before this tool to get server-computed center/zoom and default-safe padding guidance.
 - **Pin Limits:** Tested up to 50 pins. Higher counts may impact performance.
 - **Pin Label Preset:**
   - `default`: preserves existing pin label behavior
@@ -1049,7 +1243,7 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
 
 ---
 
-## 8. maps_generate_locked_html
+## 9. maps_generate_locked_html
 
 **Purpose:** Generate a locked, non-interactive HTML map document for large or complex routes with labeled markers. Use this when `maps_render_static_map` would be too constrained by static image overlay limits, especially for long routes with 100+ waypoints.
 

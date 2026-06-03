@@ -198,6 +198,90 @@ export const RouteResultSchema = z.object({
 export type RouteResult = z.infer<typeof RouteResultSchema>;
 
 // ============================================================================
+// VIEWPORT FITTING (maps_fit_viewport)
+// ============================================================================
+
+export const GeoJsonLineStringSchema = z.object({
+  type: z.literal('LineString'),
+  coordinates: z
+    .array(
+      z.tuple([
+        z.number().min(-180).max(180), // longitude
+        z.number().min(-90).max(90), // latitude
+      ])
+    )
+    .min(1),
+});
+
+export type GeoJsonLineString = z.infer<typeof GeoJsonLineStringSchema>;
+
+export const ViewportFitParamsSchema = z
+  .object({
+    coordinates: z.array(CoordinatesSchema).min(1).optional(),
+    routeGeometry: z.union([z.string(), GeoJsonLineStringSchema]).optional(),
+    width: z.number().min(1).max(2048).default(800),
+    height: z.number().min(1).max(2048).default(600),
+    padding: z.number().min(0).max(400).default(48),
+    minZoom: z.number().min(0).max(20).default(0),
+    maxZoom: z.number().min(0).max(20).default(20),
+    singlePointZoom: z.number().min(0).max(20).default(14),
+  })
+  .refine(
+    (value) =>
+      (value.coordinates !== undefined && value.coordinates.length > 0) ||
+      value.routeGeometry !== undefined,
+    {
+      message:
+        'Provide at least one coordinate in coordinates or a routeGeometry LineString.',
+      path: ['coordinates'],
+    }
+  )
+  .refine((value) => value.minZoom <= value.maxZoom, {
+    message: 'minZoom must be less than or equal to maxZoom.',
+    path: ['minZoom'],
+  });
+
+export type ViewportFitParams = z.infer<typeof ViewportFitParamsSchema>;
+
+export const ViewportFitResultSchema = z.object({
+  success: z.literal(true),
+  data: z.object({
+    center: CoordinatesSchema,
+    zoom: z.number(),
+    bounds: z.object({
+      south: z.number(),
+      west: z.number(),
+      north: z.number(),
+      east: z.number(),
+      crossesAntimeridian: z.boolean(),
+    }),
+    viewport: z.object({
+      width: z.number(),
+      height: z.number(),
+      padding: z.number(),
+      usableWidth: z.number(),
+      usableHeight: z.number(),
+    }),
+    sourceSummary: z.object({
+      pointCount: z.number(),
+      fromRouteGeometry: z.boolean(),
+      fromCoordinates: z.boolean(),
+    }),
+    staticMapGuidance: z.object({
+      recommendedPinLabelPreset: z.enum(['default', 'highContrast']),
+      recommendedPinStyle: z.object({
+        labelSize: z.number(),
+        labelAnchor: z.string(),
+        pinScale: z.number(),
+      }),
+      collisionMitigationTips: z.array(z.string()),
+    }),
+  }),
+});
+
+export type ViewportFitResult = z.infer<typeof ViewportFitResultSchema>;
+
+// ============================================================================
 // TIMEZONE (maps_get_timezone)
 // ============================================================================
 

@@ -52,7 +52,7 @@
             "example": {
               "latitude": 47.6205,
               "longitude": -122.3493,
-              "query": "coffee shop",
+              "category": "coffee shop",
               "radius": 1000
             }
           },
@@ -74,6 +74,26 @@
             "example": {
               "latitude": 47.6205,
               "longitude": -122.3493
+            }
+          },
+          {
+            "name": "maps_fit_viewport",
+            "description": "Compute center/zoom from routeGeometry and/or coordinate sets",
+            "category": "utility",
+            "example": {
+              "routeGeometry": "{\"type\":\"LineString\",\"coordinates\":[[-122.3493,47.6205],[-122.3321,47.6062]]}",
+              "coordinates": [
+                {
+                  "latitude": 47.6205,
+                  "longitude": -122.3493
+                },
+                {
+                  "latitude": 47.6062,
+                  "longitude": -122.3321
+                }
+              ],
+              "width": 1024,
+              "height": 768
             }
           },
           {
@@ -144,6 +164,20 @@
       "rateLimits": {
         "note": "Azure Maps Gen2 standard rate limits apply",
         "recommendation": "Cache results when possible for repeated queries"
+      },
+      "travelPlanningGuidance": {
+        "principles": [
+          "Prefer tool-first deterministic sequences over prompt-heavy orchestration.",
+          "Start with summary outputs and escalate detail only when needed.",
+          "Use server viewport fitting for static visuals to minimize client complexity."
+        ],
+        "recommendedSequenceForRouteVisual": [
+          "maps_batch_geocode",
+          "maps_calculate_route",
+          "maps_fit_viewport",
+          "maps_render_static_map"
+        ],
+        "fallbackForLargeComplexRoutes": "maps_generate_locked_html"
       },
       "documentation": {
         "readme": "https://github.com/rpatchwork/AZMaps-MCP/blob/main/README.md",

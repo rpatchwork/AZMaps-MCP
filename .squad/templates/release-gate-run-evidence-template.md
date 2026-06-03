@@ -42,7 +42,10 @@
 | Check | Probe | Expected | Actual | Result |
 |---|---|---|---|---|
 | tools/list responds | `POST /message` `tools/list` | JSON-RPC success and tool array | <fill> | PASS/FAIL |
-| Tool count parity | `tools.count` | 8 | <fill> | PASS/FAIL |
+| Tool count parity | `tools.count` | 9 | <fill> | PASS/FAIL |
+| RS-005 capability completeness | expected tool set diff (`missingTools`, `unexpectedTools`) | no missing published tools | <fill> | PASS/FAIL |
+| Viewport tool discoverability | `maps_fit_viewport` | Present | <fill> | PASS/FAIL |
+| Viewport routeGeometry contract | `maps_fit_viewport.inputSchema.properties.routeGeometry` | Present | <fill> | PASS/FAIL |
 | Static map tool present | `maps_render_static_map` | Present | <fill> | PASS/FAIL |
 | pinStyle schema parity | `inputSchema.properties.pinStyle` | Present | <fill> | PASS/FAIL |
 | Readability guidance parity | Static map description snippet | Contains `Use pinLabelPreset="highContrast" for deterministic readability fallback.` | <fill> | PASS/FAIL |
@@ -50,6 +53,11 @@
 ### Gate 3 Notes
 
 - toolsCount: <fill>
+- missingTools: <fill>
+- unexpectedTools: <fill>
+- rs005CapabilityCompletenessPass: <true/false>
+- hasViewportTool: <true/false>
+- viewportHasRouteGeometry: <true/false>
 - hasPinStyle: <true/false>
 - firstFailureIfAny: <fill>
 
@@ -58,7 +66,8 @@
 | Check | Probe | Expected | Actual | Result |
 |---|---|---|---|---|
 | Health parity | `GET /healthz` | `status=healthy` | <fill> | PASS/FAIL |
-| Static-map smoke parity | `tools/call maps_render_static_map` with labeled pins + routeGeometry | `success=true`, `contentType=image/png`, `sizeBytes>0` | <fill> | PASS/FAIL |
+| Viewport guidance smoke parity | `tools/call maps_fit_viewport` with routeGeometry | `success=true`, center+zoom present, `recommendedPinLabelPreset=highContrast` | <fill> | PASS/FAIL |
+| Static-map smoke parity from viewport output | `tools/call maps_render_static_map` using viewport center+zoom + labeled pins + routeGeometry | `success=true`, `contentType=image/png`, `sizeBytes>0` | <fill> | PASS/FAIL |
 | Runtime metadata parity | `result._meta.version`, `result._meta.build.identifier` | Non-empty | <fill> | PASS/FAIL |
 
 ### Gate 4 Notes

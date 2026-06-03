@@ -16,7 +16,7 @@ This document outlines the planned evolution of AZMaps-MCP from V1.0 through fut
 **Goal:** Deploy operational MCP service that other agents can discover and call
 
 **What Shipped:**
-- ✅ 7 primitive geospatial tools (geocoding, routing, POI search, timezone, maps)
+- ✅ 9 primitive geospatial tools (geocoding, routing, POI search, timezone, viewport fitting, static maps, locked HTML maps)
 - ✅ HTTP-only JSON-RPC 2.0 transport
 - ✅ Azure Container Apps deployment (public endpoint)
 - ✅ Standardized error handling
@@ -25,10 +25,14 @@ This document outlines the planned evolution of AZMaps-MCP from V1.0 through fut
 
 **Key Decisions:**
 - HTTP-only (SSE deferred)
-- 7 basic primitives (no advanced features)
+- 9 basic primitives (including server-side viewport fitting)
 - Public endpoint with API key auth (Managed Identity deferred)
 - Console.log logging (structured logging deferred)
 - Default health probes (custom probes deferred)
+
+### Travel Assistant Capability Backlog (Current Priorities)
+
+For prioritized next Azure Maps capabilities focused on travel-planning value and MCP simplicity, see [TRAVEL-PLANNING-BACKLOG.md](TRAVEL-PLANNING-BACKLOG.md).
 
 **Architecture:**
 - TypeScript + Node.js 20+
@@ -101,7 +105,7 @@ This document outlines the planned evolution of AZMaps-MCP from V1.0 through fut
 **Priority:** P2
 
 **Approach:**
-- Audit all 7 tools for current API versions
+- Audit all Azure-backed tools for current API versions
 - Check Azure Maps changelog for breaking changes
 - Update to latest stable versions
 - Regression test all 73 integration tests
