@@ -47,6 +47,24 @@ export const staticMapTool: Tool = {
         description:
           'Optional route geometry to overlay (encoded polyline or GeoJSON LineString from maps_calculate_route with outputLevel="full")',
       },
+      routeColor: {
+        type: 'string',
+        description:
+          'Optional route line color as 6-digit hex (for example "FF0000" or "#FF0000"). Default: "FF0000".',
+        pattern: '^#?[0-9a-fA-F]{6}$',
+      },
+      routeWidth: {
+        type: 'number',
+        description: 'Optional route line width in pixels (1-20). Default: 3.',
+        minimum: 1,
+        maximum: 20,
+      },
+      routeOpacity: {
+        type: 'number',
+        description: 'Optional route line opacity (0-1). Omitted by default.',
+        minimum: 0,
+        maximum: 1,
+      },
       pins: {
         type: 'array',
         description:

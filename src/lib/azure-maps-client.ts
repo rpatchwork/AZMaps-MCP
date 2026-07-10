@@ -632,6 +632,16 @@ export class AzureMapsClient {
       pinLabelWarnings.push(...styleNormalizationWarnings);
     }
 
+    const normalizeRouteHexColor = (value: string): string =>
+      value.replace(/^#/, '').toUpperCase();
+    const routeColor = normalizeRouteHexColor(params.routeColor ?? 'FF0000');
+    const routeWidth =
+      params.routeWidth !== undefined ? Math.round(params.routeWidth) : 3;
+    const routeOpacity =
+      params.routeOpacity !== undefined
+        ? Number(params.routeOpacity.toFixed(2))
+        : undefined;
+
     // Build URL with all parameters EXCEPT pins and path (URLSearchParams can't handle space encoding correctly)
     const baseParams: Record<string, string | undefined> = {
       center: `${params.center.longitude},${params.center.latitude}`,
@@ -664,12 +674,15 @@ export class AzureMapsClient {
           // Azure Maps path style syntax: lcCOLOR|lwWIDTH||coordinates
           // lc = line color (hex without # prefix), NO colon after lc
           // lw = line width in pixels, NO colon after lw
+          // la = line opacity (0-1), optional
           // Single pipe | between style properties AND between coordinate pairs
           // Double pipe || ONLY between style and first coordinate
           // NOTE: Azure Maps uses NO colons after style modifiers (unlike Google Maps)
-          const lineColor = 'FF0000';  // Red
-          const lineWidth = 3;  // 3 pixels
-          pathParam = `lc${lineColor}|lw${lineWidth}||${coords}`;
+          const routeStyleModifiers = [`lc${routeColor}`, `lw${routeWidth}`];
+          if (routeOpacity !== undefined) {
+            routeStyleModifiers.push(`la${routeOpacity}`);
+          }
+          pathParam = `${routeStyleModifiers.join('|')}||${coords}`;
         }
       } catch (err) {
         // If parsing fails, routeGeometry might already be in Azure Maps format

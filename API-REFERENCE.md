@@ -1047,6 +1047,23 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
         "type": "string",
         "description": "Optional route geometry to overlay (encoded polyline or GeoJSON LineString from maps_calculate_route with outputLevel=\"full\")"
       },
+      "routeColor": {
+        "type": "string",
+        "description": "Optional route stroke color as 6-digit hex (e.g., \"FF0000\" or \"#FF0000\"). Default when omitted: \"FF0000\".",
+        "pattern": "^#?[0-9a-fA-F]{6}$"
+      },
+      "routeWidth": {
+        "type": "number",
+        "description": "Optional route stroke width in pixels. Default when omitted: 3.",
+        "minimum": 1,
+        "maximum": 20
+      },
+      "routeOpacity": {
+        "type": "number",
+        "description": "Optional route stroke opacity from 0 to 1 (0 = transparent, 1 = fully opaque). Default when omitted: 1.",
+        "minimum": 0,
+        "maximum": 1
+      },
       "pins": {
         "type": "array",
         "description": "Optional array of coordinates for POI markers (e.g., waypoints, hotels) with optional label text",
@@ -1153,6 +1170,9 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
         {"latitude": 47.6062, "longitude": -122.3321},
         {"latitude": 47.6101, "longitude": -122.3421}
       ],
+      "routeColor": "#2272B9",
+      "routeWidth": 4,
+      "routeOpacity": 0.85,
       "pinStyle": {
         "labelAnchor": "15 50",
         "labelSize": 12,
@@ -1223,6 +1243,11 @@ If some addresses fail to geocode, they're returned with `null` coordinates and 
   - `png`: Supported output format (recommended for overlays and labels)
   - `jpeg`: Not supported by this tool contract; requests return `INVALID_INPUT`
 - **Route Overlay:** Use `routeGeometry` from `maps_calculate_route` with `outputLevel="full"` to overlay routes
+- **Route Style Controls:**
+  - `routeColor`: optional 6-digit hex (`#RRGGBB` or `RRGGBB`), normalized for Azure Maps route path style token usage
+  - `routeWidth`: optional line width in pixels (range 1-20)
+  - `routeOpacity`: optional line opacity (range 0-1)
+  - Omission preserves backward-compatible behavior: red route (`FF0000`), width `3`, opacity `1`
 - **Viewport Fit First:** Use `maps_fit_viewport` before this tool to get server-computed center/zoom and default-safe padding guidance.
 - **Pin Limits:** Tested up to 50 pins. Higher counts may impact performance.
 - **Pin Label Preset:**

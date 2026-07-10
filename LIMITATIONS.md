@@ -136,6 +136,26 @@ az containerapp revision restart \
 
 ---
 
+### 5b. Static Route Style Controls (maps_render_static_map)
+
+**Behavior:** `maps_render_static_map` exposes additive route style controls for route overlays:
+- `routeColor`: 6-digit hex (`#RRGGBB` or `RRGGBB`), default when omitted: `FF0000`
+- `routeWidth`: line width in pixels (`1-20`), default when omitted: `3`
+- `routeOpacity`: line opacity (`0-1`), default when omitted: `1`
+
+**Backward Compatibility:**
+- All three parameters are optional.
+- Omitting them preserves existing rendering behavior for legacy clients.
+- Invalid values are rejected by existing schema validation and return existing structured validation errors.
+
+**Renderer Scope Note:**
+- These controls map to Azure Maps static route path style modifiers (`lc`, `lw`, `la`).
+- The service does not currently expose additional route stroke effects beyond Azure Maps static render capabilities.
+
+**Status:** Implemented and documented for V1.0 contract behavior.
+
+---
+
 ### 7. Version Metadata Source Can Be Environment-Dependent
 
 **Issue:** Client-visible build metadata in JSON-RPC `result._meta` depends on deployment environment variables.
