@@ -773,6 +773,75 @@ describe('HTTP Client: Static Map Pin Encoding', () => {
     expect(rawPath).not.toContain('+');
   });
 
+  it('should preserve default route style when route style controls are omitted', async () => {
+    const mockResponse = {
+      ok: true,
+      headers: new Headers({ 'content-length': '8' }),
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(mockResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    await client.renderStaticMap({
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      routeGeometry: JSON.stringify({
+        type: 'LineString',
+        coordinates: [
+          [-122.3321, 47.6062],
+          [-122.3493, 47.6205],
+        ],
+      }),
+    });
+
+    const requestUrl = String((global.fetch as any).mock.calls[0][0]);
+    const rawPath = requestUrl.match(/[?&]path=([^&]+)/)?.[1];
+
+    expect(rawPath).toBeDefined();
+    expect(rawPath).toContain('lcFF0000%7Clw3%7C%7C');
+    expect(rawPath).not.toContain('la');
+  });
+
+  it('should map custom route style controls into path parameter', async () => {
+    const mockResponse = {
+      ok: true,
+      headers: new Headers({ 'content-length': '8' }),
+      arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer,
+    };
+
+    (global.fetch as any).mockResolvedValueOnce(mockResponse);
+
+    const client = new AzureMapsClient({
+      endpoint: 'https://atlas.microsoft.com',
+      apiKey: 'test-api-key',
+    });
+
+    await client.renderStaticMap({
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      routeGeometry: JSON.stringify({
+        type: 'LineString',
+        coordinates: [
+          [-122.3321, 47.6062],
+          [-122.3493, 47.6205],
+        ],
+      }),
+      routeColor: '#00aaFF',
+      routeWidth: 9,
+      routeOpacity: 0.45,
+    });
+
+    const requestUrl = String((global.fetch as any).mock.calls[0][0]);
+    const rawPath = requestUrl.match(/[?&]path=([^&]+)/)?.[1];
+
+    expect(rawPath).toBeDefined();
+    expect(rawPath).toContain('lc00AAFF%7Clw9%7Cla0.45%7C%7C');
+    expect(rawPath).not.toContain('+');
+  });
+
   it('should encode routeGeometry with numeric, text, punctuation, and mixed pins', async () => {
     const mockResponse = {
       ok: true,

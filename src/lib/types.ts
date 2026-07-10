@@ -337,6 +337,9 @@ export const StaticMapParamsSchema = z.object({
   width: z.number().min(1).max(2048).default(800),
   height: z.number().min(1).max(2048).default(600),
   routeGeometry: z.string().optional(), // Encoded polyline or GeoJSON LineString
+  routeColor: z.string().regex(/^#?[0-9a-fA-F]{6}$/).optional(),
+  routeWidth: z.number().min(1).max(20).optional(),
+  routeOpacity: z.number().min(0).max(1).optional(),
   pins: z.array(PinSchema).optional(), // POI markers with optional labels
   pinStyle: StaticPinStyleSchema.optional(),
   pinLabelPreset: z.enum(['default', 'highContrast']).default('default'),

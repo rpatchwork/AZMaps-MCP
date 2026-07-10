@@ -26,6 +26,11 @@ AZMaps-MCP exposes 9 geospatial tools via JSON-RPC 2.0:
 
 - Use `maps_fit_viewport` first so the server computes stable center/zoom and default 48px padding.
 - For labeled pins, default to `pinLabelPreset: "highContrast"` and keep `pinStyle.labelSize` around 11-12 for dense stop maps.
+- Route overlay style controls on `maps_render_static_map`:
+  - `routeColor`: 6-digit hex (`#RRGGBB` or `RRGGBB`), default when omitted = `FF0000`
+  - `routeWidth`: line width in pixels (1-20), default when omitted = `3`
+  - `routeOpacity`: line opacity (0-1), default when omitted = `1`
+  - Omitting all three preserves current rendering behavior for backward compatibility.
 - Reduce clipping risk by increasing viewport padding to 64+ when labels are near the map edge.
 - If label collisions remain heavy after fit and style tuning, split into multiple maps or use `maps_generate_locked_html`.
 

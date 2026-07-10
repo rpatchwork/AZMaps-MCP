@@ -486,6 +486,50 @@ describe('Type Validation: StaticMapParamsSchema', () => {
     };
     expect(() => StaticMapParamsSchema.parse(invalid)).toThrow();
   });
+
+  it('should accept valid route style controls', () => {
+    const valid = {
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      routeColor: '#00AAFF',
+      routeWidth: 8,
+      routeOpacity: 0.4,
+    };
+    expect(() => StaticMapParamsSchema.parse(valid)).not.toThrow();
+  });
+
+  it('should reject invalid routeColor format', () => {
+    const invalid = {
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      routeColor: 'blue',
+    };
+    expect(() => StaticMapParamsSchema.parse(invalid)).toThrow();
+  });
+
+  it('should reject routeWidth outside allowed range', () => {
+    const tooSmall = {
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      routeWidth: 0,
+    };
+    const tooLarge = {
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      routeWidth: 21,
+    };
+    expect(() => StaticMapParamsSchema.parse(tooSmall)).toThrow();
+    expect(() => StaticMapParamsSchema.parse(tooLarge)).toThrow();
+  });
+
+  it('should reject routeOpacity outside allowed range', () => {
+    const belowRange = {
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      routeOpacity: -0.1,
+    };
+    const aboveRange = {
+      center: { latitude: 47.6062, longitude: -122.3321 },
+      routeOpacity: 1.1,
+    };
+    expect(() => StaticMapParamsSchema.parse(belowRange)).toThrow();
+    expect(() => StaticMapParamsSchema.parse(aboveRange)).toThrow();
+  });
 });
 
 describe('Type Validation: ErrorResponseSchema', () => {
